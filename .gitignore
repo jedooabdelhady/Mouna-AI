@@ -1,0 +1,10 @@
+# Secrets (repo is public)
+.env*
+!.env.example
+
+# Node
+node_modules/
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
