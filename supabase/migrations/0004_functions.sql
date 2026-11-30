@@ -867,13 +867,270 @@ end;
 $$;
 
 -- ===========================================================================
+-- Pantry
+-- ===========================================================================
+
+-- Lock a pantry item of the caller's household; resolve the member.
+-- p_member_id null => the caller's own member row.
+create or replace function private.lock_pantry_item(p_item_id uuid, p_member_id uuid)
+returns table (item public.pantry_items, member_id uuid)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_customer();
+  v_hh uuid := private.require_household();
+  v_item public.pantry_items;
+  v_member uuid;
+begin
+  select pi.* into v_item from public.pantry_items pi
+  where pi.id = p_item_id and pi.household_id = v_hh
+  for update;
+  if v_item.id is null then
+    perform private.fail('not_allowed', jsonb_build_object('reason', 'pantry item not in your household'));
+  end if;
+  if v_item.finished_at is not null or v_item.quantity <= 0 then
+    perform private.fail('invalid_amount', jsonb_build_object('reason', 'item already finished'));
+  end if;
+
+  if p_member_id is null then
+    select m.id into v_member from public.household_members m where m.user_id = v_uid;
+  else
+    select m.id into v_member from public.household_members m
+    where m.id = p_member_id and m.household_id = v_hh;
+    if v_member is null then
+      perform private.fail('invalid_input', jsonb_build_object('field', 'p_member_id', 'reason', 'not a member of your household'));
+    end if;
+  end if;
+
+  return query select v_item, v_member;
+end;
+$$;
+
+create or replace function private.pantry_item_json(p_item_id uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select to_jsonb(pi) from public.pantry_items pi where pi.id = p_item_id;
+$$;
+
+-- Close an item: event with the remaining amount, quantity 0, finished_at now.
+create or replace function private.close_pantry_item(p_item_id uuid, p_member_id uuid, p_kind text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row record;
+begin
+  select * into v_row from private.lock_pantry_item(p_item_id, p_member_id);
+
+  insert into public.consumption_events (pantry_item_id, household_id, member_id, amount, kind)
+  values ((v_row.item).id, (v_row.item).household_id, v_row.member_id, (v_row.item).quantity, p_kind);
+
+  update public.pantry_items pi
+     set quantity = 0, finished_at = now()
+   where pi.id = p_item_id;
+
+  return private.pantry_item_json(p_item_id);
+end;
+$$;
+
+-- Use part of an item. amount >= remaining behaves exactly like finish
+-- (one 'finished' event with the remaining amount).
+create or replace function public.use_pantry_item(p_item_id uuid, p_amount numeric, p_member_id uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row record;
+begin
+  if p_amount is null or p_amount <= 0 then
+    perform private.fail('invalid_amount', jsonb_build_object('reason', 'amount must be > 0'));
+  end if;
+
+  select * into v_row from private.lock_pantry_item(p_item_id, p_member_id);
+
+  if p_amount >= (v_row.item).quantity then
+    return private.close_pantry_item(p_item_id, p_member_id, 'finished');
+  end if;
+
+  insert into public.consumption_events (pantry_item_id, household_id, member_id, amount, kind)
+  values ((v_row.item).id, (v_row.item).household_id, v_row.member_id, p_amount, 'used');
+
+  update public.pantry_items pi
+     set quantity = pi.quantity - p_amount
+   where pi.id = p_item_id;
+
+  return private.pantry_item_json(p_item_id);
+end;
+$$;
+
+create or replace function public.finish_pantry_item(p_item_id uuid, p_member_id uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.close_pantry_item(p_item_id, p_member_id, 'finished');
+end;
+$$;
+
+-- Thrown away (e.g. expired).
+create or replace function public.discard_pantry_item(p_item_id uuid, p_member_id uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.close_pantry_item(p_item_id, p_member_id, 'thrown');
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- engine_predict: STUB.
+-- Role 6 replaces this function later with `create or replace` in
+-- supabase/migrations/0006_engine.sql, keeping EXACTLY the same signature:
+--   public.engine_predict(p_household_id uuid, p_product_id uuid, p_remaining numeric)
+--   returns table(days_to_runout numeric, daily_rate numeric, basis text, n_packs int)
+-- Keep it `security invoker` (RLS then limits it to the caller's household) and
+-- re-run `grant execute ... to authenticated` after replacing it.
+-- ---------------------------------------------------------------------------
+create or replace function public.engine_predict(p_household_id uuid, p_product_id uuid, p_remaining numeric)
+returns table (days_to_runout numeric, daily_rate numeric, basis text, n_packs int)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select null::numeric, null::numeric, 'not_enough_data'::text, 0::int;
+$$;
+
+-- One row per product with unfinished pantry items in the caller's household.
+create or replace function public.pantry_predictions()
+returns table (
+  product_id uuid,
+  key text,
+  name_en text,
+  name_ar text,
+  remaining numeric,
+  base_unit text,
+  nearest_expiry date,
+  days_to_runout numeric,
+  daily_rate numeric,
+  basis text,
+  n_packs int
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with agg as (
+    select pi.household_id, pi.product_id, sum(pi.quantity) as remaining, min(pi.expiry_date) as nearest_expiry
+    from public.pantry_items pi
+    where pi.household_id = private.my_household_id()
+      and pi.finished_at is null
+      and pi.quantity > 0
+    group by pi.household_id, pi.product_id
+  )
+  select a.product_id, p.key, p.name_en, p.name_ar, a.remaining, p.base_unit, a.nearest_expiry,
+         e.days_to_runout, e.daily_rate, e.basis, e.n_packs
+  from agg a
+  join public.products p on p.id = a.product_id
+  cross join lateral public.engine_predict(a.household_id, a.product_id, a.remaining) e
+  order by a.nearest_expiry nulls last, p.key;
+$$;
+
+-- ===========================================================================
+-- Demo reset (admin only)
+-- ===========================================================================
+-- Deletes every customer account and all household data, then restores store
+-- prices / stock / availability from store_products_baseline. Store and admin
+-- accounts stay. If deleting from auth.users is not permitted (hosted), the app
+-- data is still cleared and auth_users_deleted is false: then run
+-- scripts/reset-demo.mjs, which deletes customer users via the Auth Admin API.
+create or replace function public.reset_demo()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_customers int;
+  v_households int;
+  v_orders int;
+  v_restored int;
+  v_removed int;
+  v_auth_deleted boolean := true;
+begin
+  perform private.require_uid();
+  if not private.is_admin() then
+    perform private.fail('not_allowed', jsonb_build_object('reason', 'admin only'));
+  end if;
+
+  select count(*) into v_customers from public.profiles where role = 'customer';
+  select count(*) into v_households from public.households;
+  select count(*) into v_orders from public.orders;
+
+  -- all customer-side data
+  delete from public.consumption_events where true;   -- explicit where: PostgREST loads pg-safeupdate
+  delete from public.pantry_items where true;
+  delete from public.orders where true;      -- cascades to order_items
+  delete from public.cart_items where true;
+  delete from public.household_members where true;
+  delete from public.households where true;
+
+  -- store catalogue back to the seed baseline
+  update public.store_products sp
+     set price_egp = b.price_egp, stock_qty = b.stock_qty, is_available = b.is_available
+    from public.store_products_baseline b
+   where b.store_id = sp.store_id and b.product_id = sp.product_id;
+  get diagnostics v_restored = row_count;
+
+  delete from public.store_products sp
+   where not exists (
+     select 1 from public.store_products_baseline b
+     where b.store_id = sp.store_id and b.product_id = sp.product_id);
+  get diagnostics v_removed = row_count;
+
+  -- customer accounts (cascades to profiles)
+  begin
+    delete from auth.users u
+     where u.id in (select pr.id from public.profiles pr where pr.role = 'customer');
+  exception when insufficient_privilege then
+    v_auth_deleted := false;
+  end;
+
+  return jsonb_build_object(
+    'customers_deleted', v_customers,
+    'households_deleted', v_households,
+    'orders_deleted', v_orders,
+    'store_products_restored', v_restored,
+    'store_products_removed', v_removed,
+    'auth_users_deleted', v_auth_deleted
+  );
+end;
+$$;
+
+-- ===========================================================================
 -- Function privileges
 -- ===========================================================================
 revoke execute on all functions in schema public from public, anon, authenticated;
 revoke all on function
   private.require_uid(), private.require_customer(), private.require_household(),
   private.new_invite_code(), private.check_member(jsonb, boolean, text), private.household_json(uuid),
-  private.order_json(uuid)
+  private.order_json(uuid),
+  private.lock_pantry_item(uuid, uuid), private.pantry_item_json(uuid),
+  private.close_pantry_item(uuid, uuid, text)
 from public;
 
 grant execute on function public.create_household(text, text, jsonb, jsonb) to authenticated;
@@ -884,5 +1141,11 @@ grant execute on function public.move_cart_section(uuid, uuid) to authenticated;
 grant execute on function public.place_orders(uuid[], text) to authenticated;
 grant execute on function public.set_order_status(uuid, text) to authenticated;
 grant execute on function public.cancel_order(uuid) to authenticated;
+grant execute on function public.use_pantry_item(uuid, numeric, uuid) to authenticated;
+grant execute on function public.finish_pantry_item(uuid, uuid) to authenticated;
+grant execute on function public.discard_pantry_item(uuid, uuid) to authenticated;
+grant execute on function public.engine_predict(uuid, uuid, numeric) to authenticated;
+grant execute on function public.pantry_predictions() to authenticated;
+grant execute on function public.reset_demo() to authenticated;
 grant execute on all functions in schema public to service_role;
 grant execute on all functions in schema private to service_role;
