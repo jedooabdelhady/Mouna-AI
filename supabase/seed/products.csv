@@ -1,0 +1,9 @@
+key,name_en,name_ar,category,base_unit,shelf_life_days,shelf_life_source,image_file,image_source,image_license
+milk,Full-cream milk,لبن كامل الدسم,dairy,L,7,SAMPLE-not-real,,,
+yogurt,Plain yogurt,زبادي,dairy,piece,14,SAMPLE-not-real,,,
+eggs,White eggs,بيض أبيض,eggs,piece,28,SAMPLE-not-real,,,
+rice,Egyptian rice,رز مصري,grains,kg,365,SAMPLE-not-real,,,
+sunflower_oil,Sunflower oil,زيت عباد الشمس,oils,L,365,SAMPLE-not-real,,,
+sugar,White sugar,سكر أبيض,pantry,kg,730,SAMPLE-not-real,,,
+baladi_bread,Baladi bread,عيش بلدي,bakery,piece,3,SAMPLE-not-real,,,
+fava_beans,"Fava beans, dry",فول ناشف,legumes,kg,365,SAMPLE-not-real,,,

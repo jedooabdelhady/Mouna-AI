@@ -1,0 +1,4 @@
+slug,name_en,name_ar,area,delivery_fee,delivery_min,delivery_max,opens_at,closes_at,login_email
+elnour,El Nour Market,النور ماركت,Smouha,15,30,45,08:00,23:00,elnour@stores.mouna.test
+bahary,Bahary Supermarket,بحري سوبر ماركت,Bahary,10,40,60,09:00,23:30,bahary@stores.mouna.test
+greenbasket,Green Basket,السلة الخضرا,Sidi Gaber,20,20,35,07:00,22:00,greenbasket@stores.mouna.test
