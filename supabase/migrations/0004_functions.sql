@@ -1,0 +1,566 @@
+-- 0004_functions.sql
+-- All RPC functions + the engine_predict stub.
+-- Conventions:
+--   * parameters are prefixed p_ (supabase.rpc('name', { p_x }))
+--   * read-only functions are security invoker (RLS applies)
+--   * functions that write several tables are security definer, set search_path = '',
+--     use fully-qualified names and check auth.uid(), role and household/store themselves
+--   * errors: raise P0001 with message = <code>, detail = JSON text (see private.fail)
+
+-- ===========================================================================
+-- Private helpers (not exposed; called from definer functions)
+-- ===========================================================================
+
+-- Signed-in user id or not_signed_in.
+create or replace function private.require_uid()
+returns uuid
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare v uuid := auth.uid();
+begin
+  if v is null then perform private.fail('not_signed_in'); end if;
+  return v;
+end;
+$$;
+
+-- Signed-in customer id or not_signed_in / not_allowed.
+create or replace function private.require_customer()
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_uid();
+  v_role text;
+begin
+  select p.role into v_role from public.profiles p where p.id = v_uid;
+  if v_role is distinct from 'customer' then
+    perform private.fail('not_allowed', jsonb_build_object('reason', 'customers_only'));
+  end if;
+  return v_uid;
+end;
+$$;
+
+-- Household id of the signed-in customer or no_household.
+create or replace function private.require_household()
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v_hh uuid;
+begin
+  perform private.require_customer();
+  v_hh := private.my_household_id();
+  if v_hh is null then perform private.fail('no_household'); end if;
+  return v_hh;
+end;
+$$;
+
+-- New unique invite code MNA-XXXX from A-H J-N P-Z 2-9 (no I, O, 0, 1).
+create or replace function private.new_invite_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $$
+declare
+  v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_code text;
+begin
+  loop
+    v_code := 'MNA-';
+    for i in 1..4 loop
+      v_code := v_code || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1);
+    end loop;
+    exit when not exists (select 1 from public.households h where h.invite_code = v_code);
+  end loop;
+  return v_code;
+end;
+$$;
+
+-- Validate one member object {display_name, sex, age_group}; raises invalid_input.
+create or replace function private.check_member(p_member jsonb, p_adult_only boolean, p_path text)
+returns void
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v_name text;
+begin
+  if p_member is null or jsonb_typeof(p_member) <> 'object' then
+    perform private.fail('invalid_input', jsonb_build_object('field', p_path, 'reason', 'must be an object'));
+  end if;
+  v_name := trim(p_member ->> 'display_name');
+  if v_name is null or length(v_name) < 1 or length(v_name) > 60 then
+    perform private.fail('invalid_input', jsonb_build_object('field', p_path || '.display_name', 'reason', '1-60 characters'));
+  end if;
+  if coalesce(p_member ->> 'sex', '') not in ('male', 'female') then
+    perform private.fail('invalid_input', jsonb_build_object('field', p_path || '.sex', 'reason', 'male or female'));
+  end if;
+  if coalesce(p_member ->> 'age_group', '') not in ('child', 'teen', 'adult', 'older_adult') then
+    perform private.fail('invalid_input', jsonb_build_object('field', p_path || '.age_group', 'reason', 'child, teen, adult or older_adult'));
+  end if;
+  if p_adult_only and p_member ->> 'age_group' not in ('adult', 'older_adult') then
+    perform private.fail('invalid_input', jsonb_build_object('field', p_path || '.age_group', 'reason', 'account holder must be adult or older_adult'));
+  end if;
+end;
+$$;
+
+-- Household + members as JSON.
+create or replace function private.household_json(p_household_id uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', h.id,
+    'name', h.name,
+    'type', h.type,
+    'invite_code', h.invite_code,
+    'owner_id', h.owner_id,
+    'created_at', h.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'user_id', m.user_id, 'display_name', m.display_name,
+        'sex', m.sex, 'age_group', m.age_group, 'created_at', m.created_at
+      ) order by m.created_at, m.id)
+      from public.household_members m where m.household_id = h.id
+    ), '[]'::jsonb)
+  )
+  from public.households h
+  where h.id = p_household_id;
+$$;
+
+-- ===========================================================================
+-- Households
+-- ===========================================================================
+
+create or replace function public.create_household(
+  p_name text,
+  p_type text,
+  p_self jsonb,
+  p_members jsonb default '[]'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_customer();
+  v_name text := trim(p_name);
+  v_members jsonb := coalesce(p_members, '[]'::jsonb);
+  v_hh uuid;
+  v_member jsonb;
+  v_i int := 0;
+begin
+  if exists (select 1 from public.household_members m where m.user_id = v_uid) then
+    perform private.fail('already_in_household');
+  end if;
+  if v_name is null or length(v_name) < 1 or length(v_name) > 80 then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_name', 'reason', '1-80 characters'));
+  end if;
+  if p_type is null or p_type not in ('individual', 'shared') then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_type', 'reason', 'individual or shared'));
+  end if;
+  perform private.check_member(p_self, true, 'p_self');
+  if jsonb_typeof(v_members) <> 'array' then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_members', 'reason', 'must be an array'));
+  end if;
+  if p_type = 'individual' and jsonb_array_length(v_members) > 0 then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_members', 'reason', 'must be empty for individual'));
+  end if;
+  if jsonb_array_length(v_members) > 20 then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_members', 'reason', 'at most 20 members'));
+  end if;
+  for v_member in select * from jsonb_array_elements(v_members) loop
+    perform private.check_member(v_member, false, 'p_members[' || v_i || ']');
+    v_i := v_i + 1;
+  end loop;
+
+  insert into public.households (name, type, invite_code, owner_id)
+  values (v_name, p_type, private.new_invite_code(), v_uid)
+  returning id into v_hh;
+
+  insert into public.household_members (household_id, user_id, display_name, sex, age_group)
+  values (v_hh, v_uid, trim(p_self ->> 'display_name'), p_self ->> 'sex', p_self ->> 'age_group');
+
+  insert into public.household_members (household_id, user_id, display_name, sex, age_group, created_at)
+  select v_hh, null, trim(e.value ->> 'display_name'), e.value ->> 'sex', e.value ->> 'age_group',
+         now() + (e.ordinality * interval '1 microsecond')
+  from jsonb_array_elements(v_members) with ordinality as e;
+
+  return private.household_json(v_hh);
+exception
+  when unique_violation then
+    -- race: the caller joined/created another household at the same time
+    perform private.fail('already_in_household');
+end;
+$$;
+
+-- Join a shared household. With p_member_id the caller claims an existing member
+-- row (one without an account) instead of adding a new one.
+create or replace function public.join_household(
+  p_invite_code text,
+  p_display_name text,
+  p_sex text,
+  p_age_group text,
+  p_member_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_customer();
+  v_hh public.households;
+  v_member jsonb := jsonb_build_object('display_name', p_display_name, 'sex', p_sex, 'age_group', p_age_group);
+begin
+  if exists (select 1 from public.household_members m where m.user_id = v_uid) then
+    perform private.fail('already_in_household');
+  end if;
+
+  select h.* into v_hh from public.households h where h.invite_code = upper(trim(coalesce(p_invite_code, '')));
+  if v_hh.id is null then
+    perform private.fail('invalid_invite_code');
+  end if;
+  if v_hh.type <> 'shared' then
+    perform private.fail('household_not_joinable');
+  end if;
+
+  perform private.check_member(v_member, false, 'member');
+
+  if p_member_id is not null then
+    update public.household_members m
+       set user_id = v_uid,
+           display_name = trim(p_display_name),
+           sex = p_sex,
+           age_group = p_age_group
+     where m.id = p_member_id and m.household_id = v_hh.id and m.user_id is null;
+    if not found then
+      perform private.fail('invalid_input', jsonb_build_object('field', 'p_member_id', 'reason', 'not an unclaimed member of this household'));
+    end if;
+  else
+    insert into public.household_members (household_id, user_id, display_name, sex, age_group)
+    values (v_hh.id, v_uid, trim(p_display_name), p_sex, p_age_group);
+  end if;
+
+  return private.household_json(v_hh.id);
+exception
+  when unique_violation then
+    perform private.fail('already_in_household');
+end;
+$$;
+
+-- ===========================================================================
+-- Best price
+-- ===========================================================================
+
+create or replace function public.compare_product(p_product_id uuid)
+returns table (
+  store_id uuid,
+  store_slug text,
+  store_name_en text,
+  store_name_ar text,
+  store_area text,
+  store_product_id uuid,
+  pack_size numeric,
+  pack_label_en text,
+  pack_label_ar text,
+  price_egp numeric,
+  unit_price numeric,
+  base_unit text,
+  delivery_fee numeric,
+  delivery_min int,
+  delivery_max int,
+  available boolean,
+  rank int,
+  is_cheapest boolean,
+  saving_per_unit numeric,
+  saving_per_pack numeric
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with sp_rows as (
+    select
+      s.id as store_id, s.slug, s.name_en as s_name_en, s.name_ar as s_name_ar, s.area,
+      sp.id as sp_id, sp.pack_size, sp.pack_label_en, sp.pack_label_ar, sp.price_egp,
+      sp.price_egp / sp.pack_size as unit_exact,
+      p.base_unit, s.delivery_fee, s.delivery_min, s.delivery_max,
+      (sp.is_available and sp.stock_qty > 0 and s.is_active) as available
+    from public.store_products sp
+    join public.stores s on s.id = sp.store_id
+    join public.products p on p.id = sp.product_id
+    where sp.product_id = p_product_id
+  ),
+  ranked as (
+    select r.*,
+      case when r.available then
+        row_number() over (
+          partition by r.available
+          order by r.unit_exact, r.delivery_fee, r.delivery_max, r.slug
+        )
+      end as rnk,
+      max(r.unit_exact) filter (where r.available) over () as max_unit
+    from sp_rows r
+  )
+  select
+    r.store_id, r.slug, r.s_name_en, r.s_name_ar, r.area,
+    r.sp_id, r.pack_size, r.pack_label_en, r.pack_label_ar, r.price_egp,
+    round(r.unit_exact, 4), r.base_unit, r.delivery_fee, r.delivery_min, r.delivery_max,
+    r.available,
+    r.rnk::int,
+    coalesce(r.rnk = 1, false),
+    case when r.available then round(r.max_unit - r.unit_exact, 4) end,
+    case when r.available then round((r.max_unit - r.unit_exact) * r.pack_size, 2) end
+  from ranked r
+  order by r.available desc, r.rnk nulls last, r.unit_exact, r.slug;
+$$;
+
+-- ===========================================================================
+-- Cart
+-- ===========================================================================
+
+-- The household's cart split into one section per store, plus the
+-- consolidation suggestion. Read-only.
+create or replace function public.cart_summary()
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_hh uuid;
+  v_result jsonb;
+begin
+  if auth.uid() is null then perform private.fail('not_signed_in'); end if;
+  v_hh := private.my_household_id();
+  if v_hh is null then perform private.fail('no_household'); end if;
+
+  with lines as (
+    select
+      ci.id as cart_item_id, ci.store_product_id, ci.qty, ci.created_at,
+      sp.store_id, sp.product_id, sp.pack_size, sp.pack_label_en, sp.pack_label_ar,
+      sp.price_egp, sp.stock_qty, sp.is_available,
+      p.key, p.name_en, p.name_ar, p.base_unit, p.image_path,
+      s.slug, s.name_en as s_name_en, s.name_ar as s_name_ar, s.area,
+      s.delivery_fee, s.delivery_min, s.delivery_max, s.is_active
+    from public.cart_items ci
+    join public.store_products sp on sp.id = ci.store_product_id
+    join public.products p on p.id = sp.product_id
+    join public.stores s on s.id = sp.store_id
+    where ci.household_id = v_hh
+  ),
+  sections as (
+    select
+      l.store_id, l.slug, l.s_name_en, l.s_name_ar, l.area,
+      l.delivery_fee, l.delivery_min, l.delivery_max,
+      count(*)::int as items_count,
+      sum(l.price_egp * l.qty) as subtotal,
+      jsonb_agg(jsonb_build_object(
+        'cart_item_id', l.cart_item_id,
+        'store_product_id', l.store_product_id,
+        'product_id', l.product_id,
+        'key', l.key,
+        'name_en', l.name_en,
+        'name_ar', l.name_ar,
+        'image_path', l.image_path,
+        'base_unit', l.base_unit,
+        'pack_size', l.pack_size,
+        'pack_label_en', l.pack_label_en,
+        'pack_label_ar', l.pack_label_ar,
+        'qty', l.qty,
+        'unit_price', l.price_egp,
+        'line_total', l.price_egp * l.qty,
+        'available', (l.is_available and l.is_active and l.stock_qty >= l.qty),
+        'stock_qty', l.stock_qty
+      ) order by l.created_at, l.key) as items
+    from lines l
+    group by l.store_id, l.slug, l.s_name_en, l.s_name_ar, l.area, l.delivery_fee, l.delivery_min, l.delivery_max
+  ),
+  ordered as (
+    select s.*, row_number() over (order by s.items_count desc, s.subtotal desc, s.slug) as pos
+    from sections s
+  ),
+  main as (
+    select o.* from ordered o
+    where o.pos = 1 and (select count(*) from ordered) > 1
+  ),
+  cand as (
+    select
+      l.store_id as from_store_id,
+      l.product_id,
+      l.store_product_id as from_spid,
+      l.qty,
+      l.price_egp as from_price,
+      msp.id as to_spid,
+      msp.price_egp as to_price,
+      case when msp.id is not null then ceil(l.qty * l.pack_size / msp.pack_size)::int end as needed_qty,
+      coalesce(
+        msp.is_available and ms.is_active
+        and msp.stock_qty >= ceil(l.qty * l.pack_size / msp.pack_size)::int + coalesce(mc.qty, 0),
+        false
+      ) as ok
+    from lines l
+    cross join main m
+    left join public.store_products msp on msp.store_id = m.store_id and msp.product_id = l.product_id
+    left join public.stores ms on ms.id = m.store_id
+    left join lines mc on mc.store_product_id = msp.id
+    where l.store_id <> m.store_id
+  ),
+  moves as (
+    select
+      c.from_store_id,
+      o.pos,
+      bool_and(c.ok) as all_ok,
+      jsonb_agg(jsonb_build_object(
+        'product_id', c.product_id,
+        'from_store_product_id', c.from_spid,
+        'to_store_product_id', c.to_spid,
+        'qty', c.qty,
+        'needed_qty', c.needed_qty,
+        'from_price', c.from_price,
+        'to_price', c.to_price
+      ) order by c.product_id) as items,
+      sum(c.to_price * c.needed_qty) - sum(c.from_price * c.qty) as price_diff,
+      o.delivery_fee as delivery_saved
+    from cand c
+    join ordered o on o.store_id = c.from_store_id
+    group by c.from_store_id, o.pos, o.delivery_fee
+  )
+  select jsonb_build_object(
+    'cart_signature', md5(coalesce(
+      (select string_agg(l.store_product_id::text || ':' || l.qty, ',' order by l.store_product_id::text) from lines l),
+      '')),
+    'sections', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'store_id', o.store_id,
+        'store_slug', o.slug,
+        'store_name_en', o.s_name_en,
+        'store_name_ar', o.s_name_ar,
+        'store_area', o.area,
+        'delivery_fee', o.delivery_fee,
+        'delivery_min', o.delivery_min,
+        'delivery_max', o.delivery_max,
+        'items', o.items,
+        'items_count', o.items_count,
+        'subtotal', o.subtotal,
+        'total', o.subtotal + o.delivery_fee
+      ) order by o.pos)
+      from ordered o), '[]'::jsonb),
+    'grand_total', coalesce((select sum(o.subtotal + o.delivery_fee) from ordered o), 0),
+    'suggestion', (
+      select case when count(*) > 0 then jsonb_build_object(
+        'main_store_id', (select m.store_id from main m),
+        'moves', jsonb_agg(jsonb_build_object(
+          'from_store_id', mv.from_store_id,
+          'items', mv.items,
+          'price_diff', mv.price_diff,
+          'delivery_saved', mv.delivery_saved,
+          'net', mv.price_diff - mv.delivery_saved
+        ) order by mv.pos)
+      ) end
+      from moves mv
+      where mv.all_ok
+    )
+  ) into v_result;
+
+  return v_result;
+end;
+$$;
+
+-- Move a whole store section of the cart to another store (after re-checking
+-- every item exists there, is available and has enough stock). Returns the new cart_summary().
+create or replace function public.move_cart_section(p_from_store uuid, p_to_store uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_customer();
+  v_hh uuid := private.require_household();
+  v_line record;
+  v_to_active boolean;
+  v_count int := 0;
+begin
+  if p_from_store is null or p_to_store is null or p_from_store = p_to_store then
+    perform private.fail('invalid_input', jsonb_build_object('reason', 'two different stores are required'));
+  end if;
+
+  select s.is_active into v_to_active from public.stores s where s.id = p_to_store;
+  if v_to_active is null then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_to_store', 'reason', 'unknown store'));
+  end if;
+
+  -- lock the whole household cart (prevents concurrent edits while moving)
+  perform 1 from public.cart_items ci where ci.household_id = v_hh order by ci.id for update;
+
+  for v_line in
+    select ci.id as cart_item_id, ci.qty, sp.product_id, sp.pack_size, p.key,
+           tsp.id as to_spid, tsp.pack_size as to_pack, tsp.is_available as to_available,
+           tsp.stock_qty as to_stock,
+           (select c2.qty from public.cart_items c2 where c2.household_id = v_hh and c2.store_product_id = tsp.id) as existing_qty
+    from public.cart_items ci
+    join public.store_products sp on sp.id = ci.store_product_id
+    join public.products p on p.id = sp.product_id
+    left join public.store_products tsp on tsp.store_id = p_to_store and tsp.product_id = sp.product_id
+    where ci.household_id = v_hh and sp.store_id = p_from_store
+    order by ci.id
+  loop
+    v_count := v_count + 1;
+    if v_line.to_spid is null or not v_line.to_available or not v_to_active then
+      perform private.fail('item_unavailable', jsonb_build_object('product_key', v_line.key, 'store_id', p_to_store));
+    end if;
+    if v_line.to_stock < ceil(v_line.qty * v_line.pack_size / v_line.to_pack)::int + coalesce(v_line.existing_qty, 0) then
+      perform private.fail('not_enough_stock', jsonb_build_object(
+        'product_key', v_line.key, 'store_id', p_to_store,
+        'requested', ceil(v_line.qty * v_line.pack_size / v_line.to_pack)::int + coalesce(v_line.existing_qty, 0),
+        'available', v_line.to_stock));
+    end if;
+
+    delete from public.cart_items ci where ci.id = v_line.cart_item_id;
+
+    insert into public.cart_items (household_id, store_product_id, qty, added_by)
+    values (v_hh, v_line.to_spid, ceil(v_line.qty * v_line.pack_size / v_line.to_pack)::int, v_uid)
+    on conflict (household_id, store_product_id)
+    do update set qty = public.cart_items.qty + excluded.qty;
+  end loop;
+
+  if v_count = 0 then
+    perform private.fail('empty_section', jsonb_build_object('store_id', p_from_store));
+  end if;
+
+  return public.cart_summary();
+end;
+$$;
+
+-- ===========================================================================
+-- Function privileges (phase 3 set; later sections re-run this block)
+-- ===========================================================================
+revoke execute on all functions in schema public from public, anon, authenticated;
+revoke all on function
+  private.require_uid(), private.require_customer(), private.require_household(),
+  private.new_invite_code(), private.check_member(jsonb, boolean, text), private.household_json(uuid)
+from public;
+
+grant execute on function public.create_household(text, text, jsonb, jsonb) to authenticated;
+grant execute on function public.join_household(text, text, text, text, uuid) to authenticated;
+grant execute on function public.compare_product(uuid) to authenticated;
+grant execute on function public.cart_summary() to authenticated;
+grant execute on function public.move_cart_section(uuid, uuid) to authenticated;
+grant execute on all functions in schema public to service_role;
+grant execute on all functions in schema private to service_role;
