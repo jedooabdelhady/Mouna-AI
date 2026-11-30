@@ -549,12 +549,331 @@ end;
 $$;
 
 -- ===========================================================================
--- Function privileges (phase 3 set; later sections re-run this block)
+-- Orders
+-- ===========================================================================
+
+-- Order + items as JSON.
+create or replace function private.order_json(p_order_id uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', o.id,
+    'household_id', o.household_id,
+    'store_id', o.store_id,
+    'store_slug', s.slug,
+    'checkout_id', o.checkout_id,
+    'status', o.status,
+    'subtotal', o.subtotal,
+    'delivery_fee', o.delivery_fee,
+    'total', o.total,
+    'payment_method', o.payment_method,
+    'delivery_address', o.delivery_address,
+    'customer_name', o.customer_name,
+    'placed_at', o.placed_at,
+    'updated_at', o.updated_at,
+    'delivered_at', o.delivered_at,
+    'cancelled_at', o.cancelled_at,
+    'items', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', oi.id,
+        'store_product_id', oi.store_product_id,
+        'product_id', oi.product_id,
+        'key', p.key,
+        'name_en', p.name_en,
+        'name_ar', p.name_ar,
+        'base_unit', p.base_unit,
+        'qty', oi.qty,
+        'unit_price', oi.unit_price,
+        'pack_size', oi.pack_size,
+        'line_total', oi.unit_price * oi.qty,
+        'expiry_date', oi.expiry_date
+      ) order by p.key, oi.id)
+      from public.order_items oi
+      join public.products p on p.id = oi.product_id
+      where oi.order_id = o.id
+    ), '[]'::jsonb)
+  )
+  from public.orders o
+  join public.stores s on s.id = o.store_id
+  where o.id = p_order_id;
+$$;
+
+-- Place one order per store from the household cart. p_store_ids null = every
+-- store in the cart. Prices, fees and totals come only from the database.
+create or replace function public.place_orders(p_store_ids uuid[] default null, p_address text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_customer();
+  v_hh uuid := private.require_household();
+  v_address text := nullif(trim(p_address), '');
+  v_checkout uuid := gen_random_uuid();
+  v_name text;
+  v_missing uuid;
+  v_bad record;
+  v_store record;
+  v_order_id uuid;
+  v_orders jsonb := '[]'::jsonb;
+begin
+  if v_address is null or length(v_address) > 500 then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_address', 'reason', 'required, at most 500 characters'));
+  end if;
+  if p_store_ids is not null and cardinality(p_store_ids) = 0 then
+    perform private.fail('invalid_input', jsonb_build_object('field', 'p_store_ids', 'reason', 'null or a non-empty array'));
+  end if;
+
+  -- 1. lock the cart rows being ordered
+  perform 1
+  from public.cart_items ci
+  join public.store_products sp on sp.id = ci.store_product_id
+  where ci.household_id = v_hh
+    and (p_store_ids is null or sp.store_id = any (p_store_ids))
+  order by ci.id
+  for update of ci;
+  if not found then
+    perform private.fail('empty_section', jsonb_build_object('reason', 'nothing to order'));
+  end if;
+
+  if p_store_ids is not null then
+    select x.id into v_missing
+    from unnest(p_store_ids) as x(id)
+    where not exists (
+      select 1 from public.cart_items ci
+      join public.store_products sp on sp.id = ci.store_product_id
+      where ci.household_id = v_hh and sp.store_id = x.id
+    )
+    limit 1;
+    if v_missing is not null then
+      perform private.fail('empty_section', jsonb_build_object('store_id', v_missing));
+    end if;
+  end if;
+
+  -- 2. lock the store_products rows (id order avoids deadlocks)
+  perform 1
+  from public.store_products sp
+  where sp.id in (
+    select ci.store_product_id
+    from public.cart_items ci
+    join public.store_products sp2 on sp2.id = ci.store_product_id
+    where ci.household_id = v_hh
+      and (p_store_ids is null or sp2.store_id = any (p_store_ids))
+  )
+  order by sp.id
+  for update;
+
+  -- 3. validate availability and stock (nothing has been written yet)
+  select p.key, sp.store_id, ci.qty, sp.stock_qty, (sp.is_available and s.is_active) as avail
+  into v_bad
+  from public.cart_items ci
+  join public.store_products sp on sp.id = ci.store_product_id
+  join public.stores s on s.id = sp.store_id
+  join public.products p on p.id = sp.product_id
+  where ci.household_id = v_hh
+    and (p_store_ids is null or sp.store_id = any (p_store_ids))
+    and (not (sp.is_available and s.is_active) or sp.stock_qty < ci.qty)
+  order by (sp.is_available and s.is_active), p.key
+  limit 1;
+  if found then
+    if not v_bad.avail then
+      perform private.fail('item_unavailable', jsonb_build_object('product_key', v_bad.key, 'store_id', v_bad.store_id));
+    else
+      perform private.fail('not_enough_stock', jsonb_build_object(
+        'product_key', v_bad.key, 'store_id', v_bad.store_id,
+        'requested', v_bad.qty, 'available', v_bad.stock_qty));
+    end if;
+  end if;
+
+  -- customer_name snapshot (the store never reads profiles)
+  select coalesce(nullif(trim(pr.name), ''), m.display_name)
+  into v_name
+  from public.profiles pr
+  left join public.household_members m on m.user_id = pr.id
+  where pr.id = v_uid;
+
+  -- 4. one order per store
+  for v_store in
+    select sp.store_id, s.slug, s.delivery_fee, sum(sp.price_egp * ci.qty) as subtotal
+    from public.cart_items ci
+    join public.store_products sp on sp.id = ci.store_product_id
+    join public.stores s on s.id = sp.store_id
+    where ci.household_id = v_hh
+      and (p_store_ids is null or sp.store_id = any (p_store_ids))
+    group by sp.store_id, s.slug, s.delivery_fee
+    order by s.slug
+  loop
+    insert into public.orders (
+      household_id, store_id, checkout_id, status, subtotal, delivery_fee, total,
+      payment_method, delivery_address, customer_name, placed_by
+    ) values (
+      v_hh, v_store.store_id, v_checkout, 'placed', v_store.subtotal, v_store.delivery_fee,
+      v_store.subtotal + v_store.delivery_fee, 'cash_on_delivery', v_address, v_name, v_uid
+    )
+    returning id into v_order_id;
+
+    insert into public.order_items (order_id, store_product_id, product_id, qty, unit_price, pack_size)
+    select v_order_id, sp.id, sp.product_id, ci.qty, sp.price_egp, sp.pack_size
+    from public.cart_items ci
+    join public.store_products sp on sp.id = ci.store_product_id
+    where ci.household_id = v_hh and sp.store_id = v_store.store_id;
+
+    update public.store_products sp
+       set stock_qty = sp.stock_qty - ci.qty
+      from public.cart_items ci
+     where ci.household_id = v_hh
+       and ci.store_product_id = sp.id
+       and sp.store_id = v_store.store_id;
+
+    delete from public.cart_items ci
+     using public.store_products sp
+     where sp.id = ci.store_product_id
+       and ci.household_id = v_hh
+       and sp.store_id = v_store.store_id;
+
+    v_orders := v_orders || jsonb_build_array(jsonb_build_object(
+      'order_id', v_order_id,
+      'store_id', v_store.store_id,
+      'store_slug', v_store.slug,
+      'subtotal', v_store.subtotal,
+      'delivery_fee', v_store.delivery_fee,
+      'total', v_store.subtotal + v_store.delivery_fee
+    ));
+  end loop;
+
+  return jsonb_build_object('checkout_id', v_checkout, 'orders', v_orders);
+end;
+$$;
+
+-- Move an order one step forward. Store (own orders) or admin.
+create or replace function public.set_order_status(p_order_id uuid, p_status text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_uid();
+  v_role text;
+  v_my_store uuid;
+  v_order public.orders;
+  v_next text;
+  v_missing jsonb;
+begin
+  select pr.role, pr.store_id into v_role, v_my_store from public.profiles pr where pr.id = v_uid;
+
+  select o.* into v_order from public.orders o where o.id = p_order_id for update;
+  if v_order.id is null
+     or not (v_role = 'admin' or (v_role = 'store' and v_order.store_id = v_my_store)) then
+    perform private.fail('not_allowed');
+  end if;
+
+  v_next := case v_order.status
+    when 'placed' then 'preparing'
+    when 'preparing' then 'ready'
+    when 'ready' then 'out_for_delivery'
+    when 'out_for_delivery' then 'delivered'
+  end;
+  if p_status is null or p_status is distinct from v_next then
+    perform private.fail('invalid_status_transition', jsonb_build_object(
+      'from', v_order.status, 'to', p_status, 'expected', v_next));
+  end if;
+
+  if p_status = 'ready' then
+    select jsonb_agg(oi.id order by oi.id) into v_missing
+    from public.order_items oi
+    where oi.order_id = p_order_id and oi.expiry_date is null;
+    if v_missing is not null then
+      perform private.fail('expiry_dates_missing', jsonb_build_object('order_item_ids', v_missing));
+    end if;
+  end if;
+
+  update public.orders o
+     set status = p_status,
+         delivered_at = case when p_status = 'delivered' then now() else o.delivered_at end
+   where o.id = p_order_id;
+
+  -- delivered => every order item becomes one pantry item, same transaction
+  if p_status = 'delivered' then
+    insert into public.pantry_items (
+      household_id, product_id, quantity, initial_quantity, base_unit, expiry_date, source, order_item_id
+    )
+    select v_order.household_id, oi.product_id, oi.qty * oi.pack_size, oi.qty * oi.pack_size,
+           p.base_unit, oi.expiry_date, 'order', oi.id
+    from public.order_items oi
+    join public.products p on p.id = oi.product_id
+    where oi.order_id = p_order_id;
+  end if;
+
+  return private.order_json(p_order_id);
+end;
+$$;
+
+-- Cancel while placed / preparing; restores stock.
+-- Allowed for: a member of the ordering household, the owning store, an admin.
+create or replace function public.cancel_order(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.require_uid();
+  v_role text;
+  v_my_store uuid;
+  v_order public.orders;
+begin
+  select pr.role, pr.store_id into v_role, v_my_store from public.profiles pr where pr.id = v_uid;
+
+  select o.* into v_order from public.orders o where o.id = p_order_id for update;
+  if v_order.id is null or not (
+       v_role = 'admin'
+       or (v_role = 'store' and v_order.store_id = v_my_store)
+       or (v_role = 'customer' and v_order.household_id = private.my_household_id())
+     ) then
+    perform private.fail('not_allowed');
+  end if;
+
+  if v_order.status not in ('placed', 'preparing') then
+    perform private.fail('cannot_cancel', jsonb_build_object('status', v_order.status));
+  end if;
+
+  -- restore stock (lock rows in id order)
+  perform 1 from public.store_products sp
+  where sp.id in (select oi.store_product_id from public.order_items oi where oi.order_id = p_order_id)
+  order by sp.id
+  for update;
+
+  update public.store_products sp
+     set stock_qty = sp.stock_qty + x.qty
+    from (
+      select oi.store_product_id, sum(oi.qty) as qty
+      from public.order_items oi
+      where oi.order_id = p_order_id
+      group by oi.store_product_id
+    ) x
+   where sp.id = x.store_product_id;
+
+  update public.orders o
+     set status = 'cancelled', cancelled_at = now()
+   where o.id = p_order_id;
+
+  return private.order_json(p_order_id);
+end;
+$$;
+
+-- ===========================================================================
+-- Function privileges
 -- ===========================================================================
 revoke execute on all functions in schema public from public, anon, authenticated;
 revoke all on function
   private.require_uid(), private.require_customer(), private.require_household(),
-  private.new_invite_code(), private.check_member(jsonb, boolean, text), private.household_json(uuid)
+  private.new_invite_code(), private.check_member(jsonb, boolean, text), private.household_json(uuid),
+  private.order_json(uuid)
 from public;
 
 grant execute on function public.create_household(text, text, jsonb, jsonb) to authenticated;
@@ -562,5 +881,8 @@ grant execute on function public.join_household(text, text, text, text, uuid) to
 grant execute on function public.compare_product(uuid) to authenticated;
 grant execute on function public.cart_summary() to authenticated;
 grant execute on function public.move_cart_section(uuid, uuid) to authenticated;
+grant execute on function public.place_orders(uuid[], text) to authenticated;
+grant execute on function public.set_order_status(uuid, text) to authenticated;
+grant execute on function public.cancel_order(uuid) to authenticated;
 grant execute on all functions in schema public to service_role;
 grant execute on all functions in schema private to service_role;
