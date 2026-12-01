@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouna AI Backend, Explained</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --paper:#ffffff; --ink:#1d1f1e; --muted:#5d625f; --line:#e3e1da;
+    --green:#1f7a55; --green-soft:#e4f2ea; --amber:#a86200; --amber-soft:#fbf0de;
+    --red:#b3372c; --red-soft:#fbe6e3; --blue:#2c5d9c; --blue-soft:#e5edf8; --violet:#6a4c9c; --violet-soft:#eee8f7;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .layout{display:grid;grid-template-columns:260px 1fr;max-width:1240px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+  nav .brand{font-weight:800;font-size:18px;margin-bottom:4px}
+  nav .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  nav a{display:block;color:var(--muted);text-decoration:none;font-size:14px;padding:5px 8px;border-radius:6px}
+  nav a:hover{background:var(--paper);color:var(--ink)}
+  main{padding:36px 48px 120px;min-width:0}
+  h1{font-size:34px;line-height:1.2;margin:0 0 10px}
+  h2{font-size:26px;margin:64px 0 12px;padding-top:8px;border-top:2px solid var(--ink)}
+  h3{font-size:19px;margin:32px 0 8px}
+  p{margin:10px 0}
+  .lead{font-size:18px;color:var(--muted);max-width:820px}
+  code{font-family:var(--mono);font-size:.88em;background:#efeee8;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+  pre{font-family:var(--mono);font-size:13.5px;line-height:1.55;background:#1f2321;color:#e9efe9;padding:16px 18px;border-radius:10px;overflow:auto}
+  pre code{background:none;padding:0;color:inherit}
+  .c{color:#8fb59d}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;background:var(--paper)}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f0efe9;font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:24px 0}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:30px;line-height:1.1}
+  .stat span{color:var(--muted);font-size:13px}
+  .box{border-radius:12px;padding:14px 18px;margin:16px 0;border:1px solid}
+  .box.idea{background:var(--green-soft);border-color:#bfe0cd}
+  .box.warn{background:var(--amber-soft);border-color:#efd4a6}
+  .box.bad{background:var(--red-soft);border-color:#f0c2bb}
+  .box.info{background:var(--blue-soft);border-color:#c5d6ee}
+  .box b.t{display:block;margin-bottom:4px}
+  .ar{direction:rtl;text-align:right;font-family:"Segoe UI",Tahoma,sans-serif;background:var(--violet-soft);border:1px solid #d9cdee;border-radius:12px;padding:12px 16px;margin:14px 0}
+  .ar::before{content:"بالمصري: ";font-weight:700;color:var(--violet)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h4{margin:0 0 6px;font-size:16px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-right:4px}
+  .tag.g{background:var(--green-soft);color:var(--green)} .tag.r{background:var(--red-soft);color:var(--red)}
+  .tag.a{background:var(--amber-soft);color:var(--amber)} .tag.b{background:var(--blue-soft);color:var(--blue)}
+  .yes{color:var(--green);font-weight:700} .no{color:var(--red);font-weight:700} .part{color:var(--amber);font-weight:700}
+  figure{margin:18px 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto}
+  figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+  svg text{font-family:system-ui,"Segoe UI",sans-serif}
+  details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+  summary{cursor:pointer;font-weight:700}
+  details[open] summary{margin-bottom:6px}
+  ol.steps li{margin:6px 0}
+  .kbd{font-family:var(--mono);font-size:13px;background:#1f2321;color:#e9efe9;padding:2px 8px;border-radius:6px}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 18px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">Mouna AI · Backend</div>
+  <div class="sub">Role 2 · Explained for the defense</div>
+  <a href="#overview">1. The big picture</a>
+  <a href="#words">2. Words you must know</a>
+  <a href="#db">3. The database (13 tables)</a>
+  <a href="#security">4. Who can see what (security)</a>
+  <a href="#functions">5. The functions (business logic)</a>
+  <a href="#price">5a. Best price</a>
+  <a href="#cart">5b. Split cart and suggestion</a>
+  <a href="#orders">5c. Orders and stock</a>
+  <a href="#pantry">5d. Pantry and AI data</a>
+  <a href="#seed">6. Data loading (seed)</a>
+  <a href="#tests">7. Testing</a>
+  <a href="#run">8. How to run it</a>
+  <a href="#decisions">9. Decisions we made</a>
+  <a href="#qa">10. Questions the doctor may ask</a>
+  <a href="#summary">11. One-minute summary</a>
+</nav>
+
+<main>
+<h1>The Mouna AI backend, explained</h1>
+<p class="lead">This page explains everything built for the backend: what the database is, what each table stores, how security works, what each function does (with real numbers), how we tested it, and the answers to questions a supervisor is likely to ask.</p>
+
+<div class="stats">
+  <div class="stat"><b>13</b><span>tables</span></div>
+  <div class="stat"><b>14</b><span>API functions (RPC)</span></div>
+  <div class="stat"><b>3</b><span>roles: customer, store, admin</span></div>
+  <div class="stat"><b>5</b><span>migration files</span></div>
+  <div class="stat"><b>146</b><span>automated tests, all passing</span></div>
+  <div class="stat"><b>0</b><span>secrets in the repo</span></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. The big picture</h2>
+<p>Mouna AI has a website (landing page, customer app, store dashboard, admin page). Before this work, every number on those pages was <b>fake data written inside the HTML/JS</b>, and a reload reset everything. The backend replaces that with a <b>real database</b> that stores users, stores, prices, carts, orders and the household pantry, and that <b>enforces the rules</b> (who can see what, how prices are computed, how stock changes).</p>
+
+<p>We used <b>Supabase</b>. Supabase is a platform built around a <b>PostgreSQL</b> database (a professional relational database). On top of Postgres it gives you, ready-made:</p>
+<ul>
+  <li><b>Auth</b>: sign-up / sign-in with email and password. Each signed-in user gets a token (JWT) that proves who they are.</li>
+  <li><b>An automatic REST API (PostgREST)</b>: every table and function becomes a URL the browser can call. No hand-written server.</li>
+  <li><b>Realtime</b>: the browser can subscribe to changes, so the store dashboard sees a new order the moment it is placed.</li>
+  <li><b>Storage</b>: file hosting for product images.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 900 330" width="100%" role="img" aria-label="Architecture: browser pages talk to Supabase services which sit on top of PostgreSQL">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5d625f"/></marker></defs>
+  <rect x="20" y="40" width="200" height="250" rx="14" fill="#e5edf8" stroke="#2c5d9c"/>
+  <text x="120" y="68" text-anchor="middle" font-weight="700" fill="#2c5d9c">Browser (frontend)</text>
+  <text x="120" y="100" text-anchor="middle" font-size="13">app.html (customer)</text>
+  <text x="120" y="124" text-anchor="middle" font-size="13">store.html (store)</text>
+  <text x="120" y="148" text-anchor="middle" font-size="13">admin.html (admin)</text>
+  <text x="120" y="190" text-anchor="middle" font-size="12" fill="#5d625f">uses supabase-js</text>
+  <text x="120" y="208" text-anchor="middle" font-size="12" fill="#5d625f">+ public "anon" key</text>
+  <text x="120" y="262" text-anchor="middle" font-size="12" fill="#5d625f">Roles 1 and 4 build this</text>
+
+  <rect x="290" y="40" width="250" height="250" rx="14" fill="#e4f2ea" stroke="#1f7a55"/>
+  <text x="415" y="68" text-anchor="middle" font-weight="700" fill="#1f7a55">Supabase services</text>
+  <rect x="310" y="85" width="210" height="36" rx="8" fill="#fff" stroke="#bfe0cd"/><text x="415" y="108" text-anchor="middle" font-size="13">Auth (sign-up / login / JWT)</text>
+  <rect x="310" y="130" width="210" height="36" rx="8" fill="#fff" stroke="#bfe0cd"/><text x="415" y="153" text-anchor="middle" font-size="13">REST API (PostgREST)</text>
+  <rect x="310" y="175" width="210" height="36" rx="8" fill="#fff" stroke="#bfe0cd"/><text x="415" y="198" text-anchor="middle" font-size="13">Realtime (live orders)</text>
+  <rect x="310" y="220" width="210" height="36" rx="8" fill="#fff" stroke="#bfe0cd"/><text x="415" y="243" text-anchor="middle" font-size="13">Storage (product images)</text>
+
+  <rect x="610" y="40" width="270" height="250" rx="14" fill="#fbf0de" stroke="#a86200"/>
+  <text x="745" y="68" text-anchor="middle" font-weight="700" fill="#a86200">PostgreSQL database</text>
+  <text x="745" y="100" text-anchor="middle" font-size="13">13 tables (the data)</text>
+  <text x="745" y="126" text-anchor="middle" font-size="13">RLS policies (who sees what)</text>
+  <text x="745" y="152" text-anchor="middle" font-size="13">Grants (who can write which column)</text>
+  <text x="745" y="178" text-anchor="middle" font-size="13">14 functions (the business rules)</text>
+  <text x="745" y="204" text-anchor="middle" font-size="13">Triggers (automatic actions)</text>
+  <text x="745" y="262" text-anchor="middle" font-size="12" fill="#5d625f">Role 2 (us) builds all of this</text>
+
+  <line x1="222" y1="140" x2="286" y2="140" stroke="#5d625f" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="286" y1="190" x2="222" y2="190" stroke="#5d625f" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="542" y1="140" x2="606" y2="140" stroke="#5d625f" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="606" y1="190" x2="542" y2="190" stroke="#5d625f" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="254" y="130" text-anchor="middle" font-size="11" fill="#5d625f">request</text>
+  <text x="254" y="210" text-anchor="middle" font-size="11" fill="#5d625f">JSON</text>
+</svg>
+<figcaption>The browser never talks to the database directly. It goes through Supabase's API, and the database itself decides what is allowed.</figcaption>
+</figure>
+
+<div class="box idea"><b class="t">The single most important idea</b>
+The browser is <b>not trusted</b>. Anyone can open DevTools and send any request. So every rule (prices, stock, "a store only sees its own orders") is enforced <b>inside the database</b>, not in the JavaScript. Even if someone hacks the page, the database refuses.</div>
+
+<div class="ar">إحنا مابنيناش سيرفر بإيدينا. استخدمنا Supabase، وده عبارة عن داتابيز PostgreSQL ومعاها تسجيل دخول و API جاهز و realtime وتخزين صور. كل القواعد مكتوبة جوه الداتابيز نفسها، عشان البراوزر ممكن أي حد يلعب فيه.</div>
+
+<!-- ============================================================ -->
+<h2 id="words">2. Words you must know</h2>
+<table>
+<tr><th style="width:190px">Term</th><th>Meaning (simple)</th><th>Where we used it</th></tr>
+<tr><td><b>Table / row / column</b></td><td>Like an Excel sheet: a table is a sheet, a row is one record, a column is one field.</td><td><code>stores</code> has one row per store.</td></tr>
+<tr><td><b>Primary key (PK)</b></td><td>The unique ID of each row.</td><td>Every table has an <code>id uuid</code>.</td></tr>
+<tr><td><b>UUID</b></td><td>A random 128-bit ID like <code>3f2a…9c</code>. Can't be guessed, unlike 1, 2, 3.</td><td>All IDs. Nobody can guess another household's id.</td></tr>
+<tr><td><b>Foreign key (FK)</b></td><td>A column that points to a row in another table. The DB refuses a pointer to something that doesn't exist.</td><td><code>orders.store_id → stores.id</code></td></tr>
+<tr><td><b>Constraint (CHECK, UNIQUE)</b></td><td>A rule the DB enforces on every insert/update.</td><td><code>price_egp &gt; 0</code>, <code>status in (...)</code>, one cart line per product.</td></tr>
+<tr><td><b>Index</b></td><td>Like a book index: makes lookups fast.</td><td>On every foreign key.</td></tr>
+<tr><td><b>Migration</b></td><td>A numbered SQL file that builds or changes the database. Run in order, they rebuild the DB from zero.</td><td><code>0001</code> → <code>0005</code></td></tr>
+<tr><td><b>Seed</b></td><td>Starting data loaded after the migrations.</td><td>3 stores, 8 products, 23 prices.</td></tr>
+<tr><td><b>Role (database role)</b></td><td>Who is connecting: <code>anon</code> (not logged in), <code>authenticated</code> (logged in), <code>service_role</code> (admin key for scripts only).</td><td>Grants are given per role.</td></tr>
+<tr><td><b>Grant</b></td><td>Permission on a table or column: SELECT, INSERT, UPDATE, DELETE.</td><td>Stores may UPDATE only 3 columns of <code>store_products</code>.</td></tr>
+<tr><td><b>RLS (Row Level Security)</b></td><td>Rules that filter <b>which rows</b> each user can see or change. The DB silently adds a <code>WHERE</code> to every query.</td><td>Store A only sees store A's orders.</td></tr>
+<tr><td><b>Policy</b></td><td>One RLS rule, e.g. "you can read an order if it belongs to your household".</td><td>35 policies (32 on tables + 3 on image storage).</td></tr>
+<tr><td><b>JWT</b></td><td>A signed token the user gets at login. The DB reads the user id from it with <code>auth.uid()</code>.</td><td>Every policy and function uses <code>auth.uid()</code>.</td></tr>
+<tr><td><b>RPC / function</b></td><td>A function stored in the database that the browser can call: <code>supabase.rpc('place_orders', …)</code>.</td><td>14 functions.</td></tr>
+<tr><td><b>Transaction</b></td><td>A group of changes that either <b>all</b> happen or <b>none</b> happen.</td><td>Placing an order: insert order + items + reduce stock + clear cart. All or nothing.</td></tr>
+<tr><td><b>Row lock (<code>FOR UPDATE</code>)</b></td><td>"I'm using this row, wait your turn." Stops two people buying the last item at the same time.</td><td><code>place_orders</code>, <code>cancel_order</code>.</td></tr>
+<tr><td><b>Trigger</b></td><td>Code that runs automatically when a row changes.</td><td>New user → create profile. Any update → set <code>updated_at</code>.</td></tr>
+<tr><td><b>SECURITY DEFINER / INVOKER</b></td><td>Invoker: the function runs with the caller's permissions (RLS applies). Definer: it runs with the owner's permissions, so it can write tables the caller can't. It must then check permissions itself.</td><td>Read-only functions are invoker; writing functions are definer.</td></tr>
+<tr><td><b>pgTAP</b></td><td>A testing framework for PostgreSQL. Tests are SQL files with assertions like <code>is(actual, expected)</code>.</td><td>146 tests.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="db">3. The database: 13 tables</h2>
+<p>The tables fall into four groups. Arrows point from a table to the table it references (foreign key).</p>
+
+<figure>
+<svg viewBox="0 0 1000 560" width="100%" role="img" aria-label="Entity relationship diagram of the 13 tables in four groups">
+  <defs><marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7b807c"/></marker></defs>
+  <!-- group backgrounds -->
+  <rect x="10" y="10" width="480" height="250" rx="14" fill="#fbf0de" opacity=".6"/><text x="24" y="34" font-weight="800" fill="#a86200">Catalogue: what is sold, where, for how much</text>
+  <rect x="510" y="10" width="480" height="250" rx="14" fill="#e5edf8" opacity=".7"/><text x="524" y="34" font-weight="800" fill="#2c5d9c">People: accounts and households</text>
+  <rect x="10" y="280" width="480" height="270" rx="14" fill="#e4f2ea" opacity=".7"/><text x="24" y="304" font-weight="800" fill="#1f7a55">Shopping: cart and orders</text>
+  <rect x="510" y="280" width="480" height="270" rx="14" fill="#eee8f7" opacity=".8"/><text x="524" y="304" font-weight="800" fill="#6a4c9c">Kitchen: pantry and AI data</text>
+  <!-- boxes -->
+  <g font-size="13">
+    <rect x="30" y="55" width="140" height="44" rx="8" fill="#fff" stroke="#a86200"/><text x="100" y="82" text-anchor="middle" font-weight="700">stores</text>
+    <rect x="320" y="55" width="150" height="44" rx="8" fill="#fff" stroke="#a86200"/><text x="395" y="82" text-anchor="middle" font-weight="700">products</text>
+    <rect x="160" y="135" width="170" height="44" rx="8" fill="#fff" stroke="#a86200"/><text x="245" y="162" text-anchor="middle" font-weight="700">store_products</text>
+    <rect x="140" y="205" width="210" height="40" rx="8" fill="#fff" stroke="#a86200" stroke-dasharray="4 3"/><text x="245" y="230" text-anchor="middle">store_products_baseline</text>
+
+    <rect x="530" y="55" width="140" height="44" rx="8" fill="#fff" stroke="#2c5d9c"/><text x="600" y="82" text-anchor="middle" font-weight="700">profiles</text>
+    <rect x="830" y="55" width="140" height="44" rx="8" fill="#fff" stroke="#2c5d9c"/><text x="900" y="82" text-anchor="middle">auth.users</text>
+    <rect x="530" y="155" width="140" height="44" rx="8" fill="#fff" stroke="#2c5d9c"/><text x="600" y="182" text-anchor="middle" font-weight="700">households</text>
+    <rect x="780" y="155" width="190" height="44" rx="8" fill="#fff" stroke="#2c5d9c"/><text x="875" y="182" text-anchor="middle" font-weight="700">household_members</text>
+
+    <rect x="30" y="330" width="140" height="44" rx="8" fill="#fff" stroke="#1f7a55"/><text x="100" y="357" text-anchor="middle" font-weight="700">cart_items</text>
+    <rect x="30" y="420" width="140" height="44" rx="8" fill="#fff" stroke="#1f7a55"/><text x="100" y="447" text-anchor="middle" font-weight="700">orders</text>
+    <rect x="270" y="420" width="160" height="44" rx="8" fill="#fff" stroke="#1f7a55"/><text x="350" y="447" text-anchor="middle" font-weight="700">order_items</text>
+
+    <rect x="530" y="420" width="150" height="44" rx="8" fill="#fff" stroke="#6a4c9c"/><text x="605" y="447" text-anchor="middle" font-weight="700">pantry_items</text>
+    <rect x="770" y="420" width="200" height="44" rx="8" fill="#fff" stroke="#6a4c9c"/><text x="870" y="447" text-anchor="middle" font-weight="700">consumption_events</text>
+    <rect x="770" y="330" width="200" height="44" rx="8" fill="#fff" stroke="#6a4c9c"/><text x="870" y="357" text-anchor="middle" font-weight="700">consumption_norms</text>
+  </g>
+  <g stroke="#7b807c" stroke-width="1.6" fill="none" marker-end="url(#fk)">
+    <path d="M200,135 L120,99"/><path d="M290,135 L370,99"/>
+    <path d="M245,205 L245,181" stroke-dasharray="4 3"/>
+    <path d="M670,77 L828,77"/><path d="M600,155 L600,101"/>
+    <path d="M780,177 L672,177"/><path d="M850,155 L640,99"/>
+    <path d="M600,99 Q 250 60 172 77"/>
+    <path d="M150,330 L220,181"/><path d="M170,345 Q 420 300 560 199"/>
+    <path d="M110,420 Q 300 270 580 199"/><path d="M70,420 Q 20 250 60 101"/>
+    <path d="M270,442 L172,442"/><path d="M350,420 L260,181"/>
+    <path d="M605,420 L605,201"/><path d="M530,452 L432,452"/><path d="M560,420 Q 480 250 445 101"/>
+    <path d="M770,442 L682,442"/><path d="M850,420 L860,201"/><path d="M870,330 Q 700 160 472 85"/>
+  </g>
+</svg>
+<figcaption>Simplified ER diagram. <code>auth.users</code> is Supabase's own login table. The dashed box is a frozen copy of <code>store_products</code> (dashed arrow = "copy of", not a foreign key) and has no client access at all. The cart is not linked to orders by a key: <code>place_orders</code> turns cart lines into order items and deletes them.</figcaption>
+</figure>
+
+<h3>Group 1: Catalogue</h3>
+<table>
+<tr><th>Table</th><th>What one row is</th><th>Important columns</th><th>Why it's designed this way</th></tr>
+<tr><td><code>stores</code></td><td>One supermarket (El Nour, Bahary, Green Basket)</td><td><code>slug</code>, names in Arabic + English, <code>area</code>, <code>delivery_fee</code>, <code>delivery_min/max</code> (minutes), opening hours</td><td>Fee and delivery time are needed to break ties in "best price".</td></tr>
+<tr><td><code>products</code></td><td>A generic product, independent of store ("Milk")</td><td><code>key</code> (e.g. <code>sunflower_oil</code>), <code>base_unit</code> = <code>kg</code> / <code>L</code> / <code>piece</code>, shelf life, image path</td><td>Separating "the product" from "a store's offer of it" is what allows comparing stores.</td></tr>
+<tr><td><code>store_products</code></td><td>One store's offer of one product: pack size, price, stock</td><td><code>pack_size</code> (e.g. 0.8 L), <code>price_egp</code> (price of one pack), <code>stock_qty</code>, <code>is_available</code></td><td>Unique per (store, product). This is the table stores edit.</td></tr>
+<tr><td><code>store_products_baseline</code></td><td>A frozen copy of the original seed prices and stock</td><td>price, stock, availability</td><td>So the demo can be reset to the starting state. No user can read it.</td></tr>
+</table>
+
+<h3>Group 2: People</h3>
+<table>
+<tr><th>Table</th><th>What one row is</th><th>Important columns</th><th>Why</th></tr>
+<tr><td><code>profiles</code></td><td>One account (extra info about a login)</td><td><code>role</code> (customer / store / admin), <code>store_id</code> (only for store accounts), <code>name</code>, <code>lang</code></td><td>Created automatically by a trigger on sign-up, always as <code>customer</code>. A CHECK guarantees: role = store ⇔ store_id is set.</td></tr>
+<tr><td><code>households</code></td><td>A home: "Just me" (<code>individual</code>) or "Shared home" (<code>shared</code>)</td><td><code>type</code>, <code>invite_code</code> like <code>MNA-48C2</code>, <code>owner_id</code></td><td>The cart and pantry belong to the household, not the person, so everyone at home shares them.</td></tr>
+<tr><td><code>household_members</code></td><td>A person living in the home (with or without an account, e.g. a child)</td><td><code>user_id</code> (null for a child with no account), <code>sex</code>, <code>age_group</code></td><td>Sex and age group are used by the AI to estimate consumption. A user can be in only one household (unique index).</td></tr>
+</table>
+
+<h3>Group 3: Shopping</h3>
+<table>
+<tr><th>Table</th><th>What one row is</th><th>Important columns</th><th>Why</th></tr>
+<tr><td><code>cart_items</code></td><td>One product line in the household's cart</td><td><code>store_product_id</code>, <code>qty</code> (packs), <code>added_by</code></td><td>Since a line points to a store's offer, the cart naturally splits into one section per store.</td></tr>
+<tr><td><code>orders</code></td><td>One order from one store</td><td><code>status</code>, <code>subtotal</code>, <code>delivery_fee</code>, <code>total</code>, <code>checkout_id</code>, <code>customer_name</code>, address</td><td>"Order all" creates one order per store, all sharing the same <code>checkout_id</code>.</td></tr>
+<tr><td><code>order_items</code></td><td>One product inside an order</td><td><code>qty</code>, <code>unit_price</code>, <code>pack_size</code>, <code>expiry_date</code></td><td><b>Snapshot</b>: the price and pack size are copied at order time, so if the store changes its price tomorrow, old orders don't change.</td></tr>
+</table>
+
+<h3>Group 4: Kitchen (pantry and AI data)</h3>
+<table>
+<tr><th>Table</th><th>What one row is</th><th>Important columns</th><th>Why</th></tr>
+<tr><td><code>pantry_items</code></td><td>One thing in the home's kitchen (e.g. "2 L milk, expires 20 Dec")</td><td><code>quantity</code> (what's left), <code>initial_quantity</code>, <code>base_unit</code>, <code>expiry_date</code>, <code>source</code> (order / scan / manual)</td><td>Quantities are always in the base unit (kg, L, piece), so 2 packs of 0.5 L = 1 L. Easy maths.</td></tr>
+<tr><td><code>consumption_events</code></td><td>Every time someone uses, finishes or throws away food</td><td><code>amount</code>, <code>kind</code> (used / finished / thrown), <code>member_id</code>, time</td><td><b>This is the training data for the AI</b> (role 6): how fast each household consumes each product.</td></tr>
+<tr><td><code>consumption_norms</code></td><td>"An adult female uses X L of milk per day"</td><td><code>age_group</code>, <code>sex</code>, <code>daily_amount</code>, <code>version</code></td><td>Lets the AI predict before a household has any history (cold start).</td></tr>
+</table>
+
+<div class="box info"><b class="t">Design rules applied to every table</b>
+<ul style="margin:4px 0">
+<li><b>Money is <code>numeric(10,2)</code>, never float.</b> Floats can't store 0.1 exactly (0.1 + 0.2 = 0.30000000000000004). Money must be exact.</li>
+<li><b>Quantities are <code>numeric(12,3)</code></b> in the product's base unit (3 decimals, e.g. 0.250 L).</li>
+<li><b>Every "enum" text column has a CHECK</b> (for example <code>status</code> can only be one of the 6 values), so bad data can't get in.</li>
+<li><b>Every foreign key has an index</b>, for speed.</li>
+<li><b><code>updated_at</code> is set by a trigger</b>, so it's always correct.</li>
+</ul></div>
+
+<div class="ar">عندنا 13 جدول في 4 مجموعات. المحلات والمنتجات وسعر كل منتج في كل محل. الحسابات والبيوت وأعضاء البيت. السلة والطلبات. ومخزن البيت وأحداث الاستهلاك اللي الـ AI بيتعلم منها. الفلوس مخزنة numeric مش float عشان تبقى مظبوطة، والكميات دايمًا بالكيلو أو اللتر أو القطعة.</div>
+
+<!-- ============================================================ -->
+<h2 id="security">4. Who can see what: security</h2>
+<p>Security has <b>three layers</b>. A request must pass all three.</p>
+
+<div class="grid2">
+  <div class="card"><h4>Layer 1: Grants (table / column permission)</h4>"Can this <i>kind</i> of user touch this table or column at all?" Example: logged-in users can <b>read</b> <code>orders</code> but have <b>no INSERT / UPDATE / DELETE</b> grant. So nobody can create an order by hand. A store can UPDATE only <code>price_egp</code>, <code>stock_qty</code>, <code>is_available</code>, not <code>pack_size</code>.</div>
+  <div class="card"><h4>Layer 2: RLS policies (which rows)</h4>"Of the rows, which ones are <i>yours</i>?" Example: when store A runs <code>select * from orders</code>, Postgres secretly adds <code>where store_id = &lt;store A&gt;</code>. Store B's orders are invisible. An update on them affects 0 rows.</div>
+  <div class="card"><h4>Layer 3: Functions check themselves</h4>Functions that write many tables (place an order, change status) run with extra power (<code>security definer</code>), so the first thing each one does is check: are you signed in, what's your role, is this your household or store?</div>
+  <div class="card"><h4>Plus: not-logged-in users get nothing</h4>The <code>anon</code> role has zero grants on any table and can't run any function. Tested.</div>
+</div>
+
+<h3>The permission matrix</h3>
+<table>
+<tr><th>Table</th><th>Customer</th><th>Store account</th><th>Admin</th></tr>
+<tr><td>stores, products</td><td class="yes">read</td><td class="yes">read</td><td class="yes">read + write</td></tr>
+<tr><td>store_products</td><td class="yes">read all</td><td class="part">read + edit price/stock/availability of <b>own</b> rows only</td><td class="yes">read all, insert, delete, edit price/stock</td></tr>
+<tr><td>profiles</td><td class="part">own row; edit own name + language only</td><td class="part">own row</td><td class="yes">read all</td></tr>
+<tr><td>households, members</td><td class="part">own household</td><td class="no">none</td><td class="yes">read all</td></tr>
+<tr><td>cart_items</td><td class="part">own household: read, add, change qty, delete</td><td class="no">none</td><td class="no">none</td></tr>
+<tr><td>orders</td><td class="part">read own household's; write via functions only</td><td class="part">read own store's; status via function</td><td class="yes">read all</td></tr>
+<tr><td>order_items</td><td class="part">read (through the order)</td><td class="part">read; fill <code>expiry_date</code> while placed/preparing</td><td class="yes">read all</td></tr>
+<tr><td>pantry_items</td><td class="part">own household; add manual/scan items</td><td class="no">none</td><td class="no">none</td></tr>
+<tr><td>consumption_events</td><td class="part">read own; written by functions only</td><td class="no">none</td><td class="no">none</td></tr>
+<tr><td>store_products_baseline</td><td class="no">none</td><td class="no">none</td><td class="no">none (only via reset function)</td></tr>
+</table>
+
+<h3>What a policy looks like</h3>
+<pre><code><span class="c">-- "You can read an order if it's your household's, your store's, or you're admin"</span>
+create policy orders_select on public.orders
+  for select to authenticated
+  using (
+    household_id = (select private.my_household_id())
+    or store_id  = (select private.my_store_id())
+    or (select private.is_admin())
+  );</code></pre>
+
+<p><b>Why <code>private.my_household_id()</code>?</b> These helper functions look up the current user's household/store/role. They live in a schema called <code>private</code> that the API doesn't expose. They avoid a classic bug: a policy on <code>household_members</code> that reads <code>household_members</code> would call itself forever (infinite recursion). Wrapping them as <code>(select …)</code> makes Postgres compute them once per query instead of once per row, which is faster.</p>
+
+<h3>The sign-up trigger: nobody can make themselves admin</h3>
+<p>When anyone signs up, a trigger creates their <code>profiles</code> row with <b><code>role = 'customer'</code> always</b>. Even if a hacker sends <code>{ role: "admin" }</code> in the sign-up data, it is ignored (we tested exactly this). Store and admin accounts are created only by a script that uses the secret <code>service_role</code> key, which never goes to the browser.</p>
+
+<div class="box warn"><b class="t">Keys: which is public, which is secret</b>
+<b>anon / publishable key</b>: safe to put in the website; it only gives the <code>anon</code> or logged-in permissions above.<br>
+<b>service_role key</b>: bypasses all security. Used only by our local scripts, kept in <code>.env.local</code>, which git ignores. The repo is public, so we scanned every commit to make sure no key or password is in it.</div>
+
+<div class="ar">الأمان 3 طبقات. الأولى الـ Grants: مين يقدر يلمس الجدول أو العمود أصلًا. التانية الـ RLS: أنهي صفوف بتاعتك. والتالتة إن الفانكشنز بتتأكد بنفسها مين اللي بينادي. واللي مش مسجل دخول مالوش أي حاجة. وأي حد بيسجل بيبقى customer حتى لو حاول يبعت admin.</div>
+
+<!-- ============================================================ -->
+<h2 id="functions">5. The functions: the business logic</h2>
+<p>Instead of a separate server, the logic lives in <b>14 PostgreSQL functions</b>. The browser calls them like this:</p>
+<pre><code>const { data, error } = await supabase.rpc('compare_product', { p_product_id: '…' })</code></pre>
+
+<table>
+<tr><th>Function</th><th>Who</th><th>What it does</th></tr>
+<tr><td><code>create_household</code></td><td>customer</td><td>Creates a home, adds you + other members, generates an invite code.</td></tr>
+<tr><td><code>join_household</code></td><td>customer</td><td>Joins a shared home with an invite code.</td></tr>
+<tr><td><code>compare_product</code></td><td>customer</td><td>Ranks stores by real price per kg/L/piece.</td></tr>
+<tr><td><code>cart_summary</code></td><td>customer</td><td>Cart split by store, totals, and the "move to one store" suggestion.</td></tr>
+<tr><td><code>move_cart_section</code></td><td>customer</td><td>Accepts the suggestion: moves a store's items to another store.</td></tr>
+<tr><td><code>place_orders</code></td><td>customer</td><td>Turns the cart into orders, one per store; reduces stock safely.</td></tr>
+<tr><td><code>set_order_status</code></td><td>store / admin</td><td>Moves an order one step forward; on "delivered" fills the pantry.</td></tr>
+<tr><td><code>cancel_order</code></td><td>customer / store / admin</td><td>Cancels before "ready"; gives the stock back.</td></tr>
+<tr><td><code>use_pantry_item</code>, <code>finish_pantry_item</code>, <code>discard_pantry_item</code></td><td>customer</td><td>Record eating / finishing / throwing away food (AI training data).</td></tr>
+<tr><td><code>pantry_predictions</code></td><td>customer</td><td>What's in the kitchen + AI prediction of when it runs out.</td></tr>
+<tr><td><code>engine_predict</code></td><td>internal</td><td>The AI model's slot. Currently a placeholder (stub) for role 6.</td></tr>
+<tr><td><code>reset_demo</code></td><td>admin</td><td>Wipes all customer data and restores starting prices.</td></tr>
+</table>
+
+<p><b>Errors</b> come back with a clear code, for example <code>not_enough_stock</code>, plus details in JSON (<code>{"product_key":"eggs","requested":5,"available":3}</code>), so the frontend can show a nice message in Arabic or English. There are exactly 14 error codes, all documented.</p>
+
+<!-- ---------- -->
+<h3 id="price">5a. Best price (<code>compare_product</code>)</h3>
+<p><b>The trap:</b> a smaller pack looks cheaper but can be more expensive per litre. So we compare the <b>unit price = pack price ÷ pack size</b>.</p>
+<p>Real example from our seed data, <b>milk</b>:</p>
+<table>
+<tr><th>Store</th><th>Pack</th><th>Pack price</th><th>Unit price (per L)</th><th>Rank</th><th>Saving per L</th></tr>
+<tr><td>Bahary</td><td>1 L</td><td>36 EGP</td><td><b>36.00</b></td><td>1 ⭐ cheapest</td><td>4.00</td></tr>
+<tr><td>El Nour</td><td>1 L</td><td>38 EGP</td><td>38.00</td><td>2</td><td>2.00</td></tr>
+<tr><td>Green Basket</td><td>0.5 L</td><td><b>20 EGP</b> (looks cheapest!)</td><td>40.00</td><td>3</td><td>0.00</td></tr>
+</table>
+<p>Green Basket's pack price is the lowest, but per litre it is the <b>most expensive</b>. A naive comparison would be wrong.</p>
+<p><b>Rules:</b></p>
+<ol class="steps">
+<li>A store counts only if <code>is_available</code> and <code>stock_qty &gt; 0</code> (and the store is active). Others are listed last, marked unavailable, with no rank.</li>
+<li>Sort by unit price. <b>Tie?</b> Lower delivery fee wins. <b>Still tied?</b> Faster delivery (<code>delivery_max</code>). Still tied? Alphabetical slug. Example: sugar is 30 EGP/kg at both Bahary and El Nour; Bahary wins because its delivery fee is 10 vs 15.</li>
+<li><code>saving_per_unit</code> = most expensive available unit price − this unit price. <code>saving_per_pack</code> = that × pack size.</li>
+</ol>
+
+<!-- ---------- -->
+<h3 id="cart">5b. The split cart and the consolidation suggestion (<code>cart_summary</code>)</h3>
+<p>The cart belongs to the <b>household</b>, so every member sees the same cart. It is shown as <b>one section per store</b>, each with its items, subtotal, delivery fee, time, and its own "Order" button.</p>
+<p><b>The smart part:</b> if you buy from 2 stores, you pay 2 delivery fees. Maybe moving one store's items to the other store is cheaper overall. We compute that and <i>suggest</i> it (nothing moves without the user's click).</p>
+<ol class="steps">
+<li>Only if the cart has more than one store.</li>
+<li><b>Main store</b> = the section with the most items (tie → bigger subtotal → slug).</li>
+<li>For every other section: can <b>every</b> item be bought in the main store (exists, available, enough stock)? If even one is missing → no suggestion for that section.</li>
+<li>Pack sizes differ, so convert: <code>needed_qty = ceil(qty × pack_from ÷ pack_main)</code>. Example: 1 pack of 30 eggs → packs of 12 → ceil(2.5) = <b>3 packs</b>.</li>
+<li><code>price_diff</code> = cost in main store − cost now. <code>delivery_saved</code> = the removed store's delivery fee. <code>net = price_diff − delivery_saved</code>. <b>Negative net means the customer saves money.</b></li>
+</ol>
+<div class="box idea"><b class="t">Worked example (seed scenario "c")</b>
+Cart: El Nour has milk ×2, eggs ×1, rice ×1 (3 items → main store). Bahary has yogurt ×4 at 7.50.<br>
+El Nour sells the same yogurt at 8.00 → <code>price_diff</code> = 4×8.00 − 4×7.50 = <b>+2.00</b> (a bit more expensive),
+but we drop Bahary's delivery: <code>delivery_saved</code> = <b>10.00</b> → <code>net</code> = 2 − 10 = <b>−8.00</b>.
+<b>The customer saves 8 EGP</b> by buying everything from El Nour.<br>
+Scenario "d": Green Basket has fava beans, but the main store (Bahary) doesn't sell them → <b>no suggestion</b>.</div>
+<p><b><code>cart_signature</code></b>: an md5 fingerprint of the cart contents. If the user clicks "no thanks", the UI remembers the fingerprint and doesn't nag again until the cart changes.</p>
+
+<!-- ---------- -->
+<h3 id="orders">5c. Orders and stock (<code>place_orders</code>, <code>set_order_status</code>, <code>cancel_order</code>)</h3>
+<p><b>Rule 1: prices come only from the database.</b> The browser sends only "which stores" and "the address". It never sends a price, so nobody can buy a 165 EGP pack of eggs for 1 EGP by editing the request.</p>
+<p><b>What <code>place_orders</code> does, in one transaction</b> (all or nothing):</p>
+<ol class="steps">
+<li>Check you're a signed-in customer with a household, and an address is given.</li>
+<li><b>Lock</b> the cart rows and the store stock rows (<code>FOR UPDATE</code>).</li>
+<li>Check every item: still available? enough stock? If not → error <code>not_enough_stock</code> and <b>nothing is changed</b>.</li>
+<li>For each store: create an order (subtotal from DB prices + store's fee), copy the items with a price snapshot, reduce stock, remove those cart lines.</li>
+<li>All orders share one <code>checkout_id</code>. Payment: cash on delivery.</li>
+</ol>
+<div class="box warn"><b class="t">Why locking matters (race condition)</b>
+Imagine 1 pack of eggs left and two customers press "Order" at the same millisecond. Without a lock, both read "stock = 1", both succeed, and stock becomes −1. With <code>FOR UPDATE</code>, the second customer waits until the first finishes, then sees stock = 0 and gets <code>not_enough_stock</code>. We also lock rows in a fixed order (by id) to avoid <b>deadlocks</b>, where two transactions each wait for the other forever.</div>
+
+<p><b>Order status: a state machine.</b> Only one step forward at a time:</p>
+<figure>
+<svg viewBox="0 0 900 170" width="100%" role="img" aria-label="Order status flow: placed, preparing, ready, out for delivery, delivered; cancel possible only from placed or preparing">
+  <defs><marker id="st" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1d1f1e"/></marker>
+  <marker id="sr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#b3372c"/></marker></defs>
+  <g font-size="14" text-anchor="middle">
+    <rect x="10" y="30" width="130" height="44" rx="22" fill="#e5edf8" stroke="#2c5d9c"/><text x="75" y="57">placed</text>
+    <rect x="190" y="30" width="140" height="44" rx="22" fill="#e5edf8" stroke="#2c5d9c"/><text x="260" y="57">preparing</text>
+    <rect x="380" y="30" width="120" height="44" rx="22" fill="#fbf0de" stroke="#a86200"/><text x="440" y="57">ready</text>
+    <rect x="550" y="30" width="170" height="44" rx="22" fill="#fbf0de" stroke="#a86200"/><text x="635" y="57">out_for_delivery</text>
+    <rect x="770" y="30" width="120" height="44" rx="22" fill="#e4f2ea" stroke="#1f7a55"/><text x="830" y="57">delivered</text>
+    <rect x="135" y="118" width="140" height="40" rx="20" fill="#fbe6e3" stroke="#b3372c"/><text x="205" y="143">cancelled</text>
+    <text x="440" y="20" font-size="11" fill="#a86200">needs all expiry dates</text>
+    <text x="830" y="98" font-size="11" fill="#1f7a55">→ items go to pantry</text>
+  </g>
+  <g stroke="#1d1f1e" stroke-width="2" marker-end="url(#st)"><line x1="140" y1="52" x2="186" y2="52"/><line x1="330" y1="52" x2="376" y2="52"/><line x1="500" y1="52" x2="546" y2="52"/><line x1="720" y1="52" x2="766" y2="52"/></g>
+  <g stroke="#b3372c" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sr)"><line x1="75" y1="76" x2="160" y2="118"/><line x1="260" y1="76" x2="230" y2="116"/></g>
+</svg>
+<figcaption>Skipping a step (placed → ready) is refused. Cancel only from placed or preparing, and it gives the stock back.</figcaption>
+</figure>
+<ul>
+<li>Before <b>ready</b>, the store must enter the <b>expiry date</b> of every item (it's what the store sees on the package). That's how the pantry knows when food expires.</li>
+<li>When <b>delivered</b>, in the same transaction, every order item becomes a <b>pantry item</b>: 2 packs × 1 L milk → <b>2 L</b> in the pantry with the expiry date.</li>
+<li>Only the store that owns the order (or admin) can change its status. Another store gets <code>not_allowed</code>, and an unknown order also gets <code>not_allowed</code> (no information leak).</li>
+<li><b>Realtime:</b> the store dashboard subscribes to changes on <code>orders</code>; RLS makes sure each store only receives its own orders.</li>
+</ul>
+
+<!-- ---------- -->
+<h3 id="pantry">5d. Pantry and the AI data</h3>
+<p>Every time food is used, finished or thrown away, we write a <b>consumption event</b>. This is the dataset the prediction engine (role 6) learns from.</p>
+<table>
+<tr><th>Action</th><th>Example</th><th>Result</th></tr>
+<tr><td><code>use_pantry_item</code></td><td>Used 0.25 L of a 2 L milk</td><td>quantity 1.75 L, event <code>used 0.25</code></td></tr>
+<tr><td><code>finish_pantry_item</code></td><td>Finished it</td><td>quantity 0, <code>finished_at</code> set, event <code>finished 1.75</code></td></tr>
+<tr><td><code>discard_pantry_item</code></td><td>Threw it away (expired)</td><td>same as finish, event <code>thrown</code> (food-waste data)</td></tr>
+</table>
+<p>Each event records <b>which member</b> used it (default: the person clicking). Combined with the member's sex and age group, the AI can learn "this family of 4 with 2 children uses milk at X L/day".</p>
+<p><b><code>engine_predict</code> is a stub (placeholder)</b>. It currently returns "not enough data". We fixed its <b>interface</b> (inputs and outputs) so the frontend can be built now, and role 6 replaces only the inside later, without breaking anything. This is called <b>programming to an interface / contract</b>.</p>
+
+<div class="ar">اللوجيك كله فانكشنز جوه الداتابيز. المقارنة بسعر الكيلو أو اللتر مش بسعر العبوة. السلة متقسمة حسب المحل، وفيها اقتراح ننقل الحاجة لمحل واحد لو هيوفر توصيل. الطلب بيتعمل في transaction واحدة وبيقفل الستوك عشان محدش يشتري آخر حتة مع حد تاني في نفس اللحظة. ولما الطلب يتسلم، الحاجة بتنزل مخزن البيت، وكل استهلاك بيتسجل عشان الـ AI يتعلم منه.</div>
+
+<!-- ============================================================ -->
+<h2 id="seed">6. Loading the data (seed pipeline)</h2>
+<pre><code>supabase/seed/*.csv  ──►  node scripts/build-seed.mjs  ──►  supabase/seed.sql  ──►  supabase db reset</code></pre>
+<ul>
+<li>Role 3 collects the real prices in <b>CSV files</b> (easy to edit in Excel).</li>
+<li><code>build-seed.mjs</code> reads them (with its own small CSV parser that handles Arabic, commas inside quotes and the Excel BOM), <b>validates</b> them (unique keys, positive prices, valid units, every store/product reference exists) and <b>stops with the row number</b> if something is wrong.</li>
+<li>It writes <code>seed.sql</code>, which is <b>idempotent</b>: running it twice gives the same result (<code>on conflict do update</code>).</li>
+<li>Columns like <code>price_source</code> that might contain <b>real store names</b> are deliberately <b>never</b> loaded, so they can never leak through the API. We use only 3 fictional stores.</li>
+<li>Right now the CSVs are <b>samples</b> (marked <code>SAMPLE-not-real</code>), designed to cover the test scenarios: different pack sizes, one unavailable product, a cart where the suggestion appears, and one where it doesn't.</li>
+</ul>
+<p><b>Scripts</b> (plain Node.js, zero dependencies): <code>create-accounts.mjs</code> creates the admin + 3 store logins, <code>upload-images.mjs</code> uploads product photos, <code>reset-demo.mjs</code> resets the demo.</p>
+
+<!-- ============================================================ -->
+<h2 id="tests">7. Testing: how we know it works</h2>
+<p>We wrote <b>146 automated tests</b> with <b>pgTAP</b> (unit testing for PostgreSQL). Each test file runs inside a transaction and is <b>rolled back</b> at the end, so tests never leave data behind. Tests create their own test stores (<code>t_a</code>, <code>t_b</code>, <code>t_c</code>), so they don't break when the real data changes.</p>
+<p><b>How a test pretends to be a user:</b></p>
+<pre><code>set local role authenticated;                     <span class="c">-- act as a logged-in user</span>
+select set_config('request.jwt.claims',
+  '{"sub":"&lt;store A user id&gt;","role":"authenticated"}', true);  <span class="c">-- …specifically store A</span>
+select is( (select count(*)::int from orders where store_id = '&lt;store B&gt;'), 0,
+           'store A sees no store B orders');</code></pre>
+<table>
+<tr><th>Test file</th><th>Tests</th><th>Examples of what it proves</th></tr>
+<tr><td><code>rls_isolation</code></td><td>41</td><td>Store A can't see or edit store B's data; a customer can't see another household; can't change own role; can't insert orders; anon gets nothing; RLS is on in every table.</td></tr>
+<tr><td><code>compare_cart</code></td><td>31</td><td>Unit price beats pack price; unavailable stores last; fee tie-break; suggestion maths (24 / 20 / 4); no suggestion when an item is missing; move merges correctly.</td></tr>
+<tr><td><code>orders</code></td><td>42</td><td>Two stores → two orders with one checkout id; totals from DB prices; stock decreases; too much quantity fails and changes nothing; skipping a status fails; ready needs expiry dates; delivered fills the pantry; cancel restores stock.</td></tr>
+<tr><td><code>pantry_reset</code></td><td>32</td><td>use / finish / discard write the right events; predictions return rows; reset is admin-only and restores prices.</td></tr>
+</table>
+<div class="box bad"><b class="t">A real bug we found</b>
+All 146 SQL tests passed, but when we also tested <b>through the real API</b> (like the website will), <code>reset_demo</code> failed. Supabase's API layer loads a safety extension (<code>pg-safeupdate</code>) that refuses any <code>DELETE</code> without a <code>WHERE</code>, as protection against accidentally deleting a whole table. We fixed it with an explicit <code>where true</code>. Lesson: <b>test at more than one level</b> (unit tests + end-to-end).</div>
+
+<!-- ============================================================ -->
+<h2 id="run">8. How to run it</h2>
+<p>Needs Docker Desktop, the Supabase CLI and Node 20+. Everything runs on your own laptop (a "local Supabase").</p>
+<pre><code>supabase start                 <span class="c"># starts Postgres + Auth + API + Studio in Docker</span>
+supabase db reset              <span class="c"># rebuild the DB from migrations + seed</span>
+node --env-file=.env.local scripts/create-accounts.mjs   <span class="c"># admin + store logins</span>
+supabase test db               <span class="c"># run the 146 tests</span></code></pre>
+<p><b>To see the database:</b> open Supabase Studio at <span class="kbd">http://127.0.0.1:54323</span> → <b>Table Editor</b> (the data) or <b>Database → Schema Visualizer</b> (the diagram).</p>
+<p><b>Files:</b> migrations in <code>supabase/migrations/</code>, tests in <code>supabase/tests/</code>, scripts in <code>scripts/</code>, full API reference in <code>docs/data-contract.md</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="decisions">9. Decisions we made (and why)</h2>
+<table>
+<tr><th>Decision</th><th>Why</th></tr>
+<tr><td>Logic in the database (SQL functions) instead of a custom server</td><td>One place for the rules, no server to host, security enforced at the lowest level, transactions and locks come for free.</td></tr>
+<tr><td>Snapshot price and pack size in <code>order_items</code></td><td>An order is a historical record; a future price change must not rewrite it.</td></tr>
+<tr><td>Snapshot <code>customer_name</code> in <code>orders</code></td><td>The store needs the name but must never read the customers' <code>profiles</code> table.</td></tr>
+<tr><td>Quantities in base units (kg / L / piece)</td><td>Different stores sell different pack sizes; base units make comparison and pantry maths simple.</td></tr>
+<tr><td>Invite codes avoid I, O, 0, 1</td><td>They look alike (O vs 0) when someone reads the code aloud.</td></tr>
+<tr><td>Same error for "order not found" and "not your order"</td><td>Doesn't reveal to an attacker which order IDs exist.</td></tr>
+<tr><td>Engine as a stub with a fixed signature</td><td>The frontend and the AI can be built in parallel.</td></tr>
+<tr><td>Migrations + seed reproduce everything</td><td>Any teammate gets the identical database with one command.</td></tr>
+</table>
+<p>All 28 differences from the original team plan are listed with reasons in <code>docs/data-contract.md</code> §7.</p>
+
+<!-- ============================================================ -->
+<h2 id="qa">10. Questions the doctor may ask</h2>
+
+<details><summary>Why Supabase / PostgreSQL and not Firebase or MongoDB?</summary>
+Our data is <b>relational</b>: stores have products, orders have items, members belong to households. PostgreSQL handles relations with foreign keys, enforces correctness with constraints, and supports transactions and row locks, which we need for stock. Supabase adds auth, an API, realtime and storage on top, so we didn't need to write and host a server. Firebase (NoSQL) has no joins or real transactions across collections the same way, and money/stock logic is harder to make correct.</details>
+
+<details><summary>Where is your backend server code?</summary>
+There isn't a traditional server. The "backend" is the database: schema (tables), security (grants + RLS), and logic (SQL functions). Supabase's PostgREST turns them into a REST API automatically. This is sometimes called a <b>"database-centric" or "backend-as-a-service"</b> architecture.</details>
+
+<details><summary>How do you stop a store from seeing another store's orders?</summary>
+<b>Row Level Security.</b> A policy on <code>orders</code> only allows rows where <code>store_id</code> equals the logged-in store's id (looked up from their JWT via <code>auth.uid()</code>). It's enforced by Postgres on every query, including Realtime, so even a hacked frontend can't bypass it. We have tests proving store A sees 0 of store B's orders, items and prices, and that an update on store B's price affects 0 rows.</details>
+
+<details><summary>What is RLS exactly?</summary>
+A PostgreSQL feature where each table has policies (boolean conditions). For every query, Postgres adds the policy as an extra filter. Rows that don't match are invisible for SELECT and untouchable for UPDATE/DELETE; INSERTs that don't match are rejected.</details>
+
+<details><summary>Can a user make themselves admin?</summary>
+No, for three reasons: (1) the sign-up trigger always sets <code>role = 'customer'</code> and ignores any role in the sign-up data; (2) users only have an UPDATE grant on <code>name</code> and <code>lang</code>, so updating <code>role</code> gives "permission denied"; (3) admin/store accounts are only created with the secret service key from a script. All three are tested.</details>
+
+<details><summary>What if a user changes the price in the browser before ordering?</summary>
+It has no effect. <code>place_orders</code> receives only store IDs and an address. All prices, fees and totals are read from <code>store_products</code> and <code>stores</code> inside the function.</details>
+
+<details><summary>What happens if two customers buy the last item at the same time?</summary>
+<code>place_orders</code> locks the stock rows with <code>SELECT … FOR UPDATE</code> inside a transaction. The second customer waits, then sees stock 0 and gets <code>not_enough_stock</code>. Rows are locked in a consistent order (by id) to prevent deadlocks.</details>
+
+<details><summary>What is a transaction and where do you use it?</summary>
+A set of operations that all succeed or all fail (ACID: Atomic, Consistent, Isolated, Durable). Each function runs in one transaction. Example: placing an order inserts orders and items, reduces stock and clears the cart. If anything fails halfway, everything is rolled back. Our test "ordering more than stock changes nothing" proves it.</details>
+
+<details><summary>Why compare unit price and not pack price?</summary>
+Because pack sizes differ. In our data, Green Basket's milk is 20 EGP (the lowest pack price) but it's a 0.5 L pack, which is 40 EGP/L, the most expensive. Unit price = price ÷ pack size gives a fair comparison.</details>
+
+<details><summary>Explain the consolidation suggestion.</summary>
+If the cart has items from several stores, you pay several delivery fees. We pick the main store (most items) and check whether another store's whole section can be bought there. We convert pack sizes with <code>ceil(qty × pack_from / pack_main)</code>, then compute <code>net = price difference − saved delivery fee</code>. If net is negative, the customer saves money. It's only a suggestion; the customer must accept it.</details>
+
+<details><summary>Why store prices in order_items if they're already in store_products?</summary>
+<code>store_products</code> holds the <b>current</b> price. An order must remember the price <b>at the time of ordering</b>. Copying it (a snapshot) keeps order history correct even after the store changes prices.</details>
+
+<details><summary>Why numeric and not float for money?</summary>
+Floats are binary approximations (0.1 + 0.2 ≠ 0.3 exactly). <code>numeric(10,2)</code> stores exact decimals, which is required for money.</details>
+
+<details><summary>What is the difference between SECURITY DEFINER and SECURITY INVOKER?</summary>
+Invoker functions run with the caller's permissions, so RLS applies; we use them for read-only functions like <code>compare_product</code>. Definer functions run with the owner's permissions, so they can write to tables users can't (like <code>orders</code>). That's powerful, so each one checks the caller's identity, role and household/store itself, and uses <code>set search_path = ''</code> with fully-qualified names so nobody can trick it with a fake table of the same name.</details>
+
+<details><summary>How does the AI part connect to the backend?</summary>
+Every use/finish/discard writes a row in <code>consumption_events</code> (amount, which member, when, kind). Together with member sex/age and <code>consumption_norms</code>, that's the training data. The engine plugs into <code>engine_predict(household, product, remaining)</code> → (days to run out, daily rate, basis, packs to buy). It's currently a stub; the AI team replaces it with the same signature.</details>
+
+<details><summary>How did you test it? How do you know it's correct?</summary>
+146 pgTAP tests in 4 files, which impersonate real users (customer, store A, store B, admin, anonymous) and assert what each can and can't do, plus the maths for prices, suggestions, totals and stock. Then an end-to-end smoke test through the real API (sign-up → household → cart → order → store workflow → pantry → reset). That second level found a real bug (the <code>pg-safeupdate</code> DELETE issue).</details>
+
+<details><summary>How does the store dashboard get new orders instantly?</summary>
+Supabase Realtime. The <code>orders</code> table is added to the <code>supabase_realtime</code> publication (Postgres logical replication). The dashboard subscribes with <code>postgres_changes</code>; RLS filters the stream so each store only gets its own orders.</details>
+
+<details><summary>What is a migration and why use them?</summary>
+Versioned SQL files that build the schema step by step (<code>0001_tables</code> → <code>0005_storage</code>). Running them in order recreates the exact database on any machine, and they live in git so changes are reviewed and tracked like code.</details>
+
+<details><summary>Where are images stored?</summary>
+In Supabase Storage, a public bucket <code>product-images</code>. Anyone can view; only admins can upload or delete (storage policies). The URL is built from <code>products.image_path</code>.</details>
+
+<details><summary>How do you protect secrets in a public repository?</summary>
+Secret keys and passwords live only in <code>.env.local</code>, which is git-ignored. The repo has an <code>.env.example</code> with empty values. Before each commit we scanned the changes for key patterns, and at the end we checked that no value from <code>.env.local</code> appears anywhere in git.</details>
+
+<details><summary>What are the limitations / future work?</summary>
+The CSV data is a sample until role 3 adds real prices; the AI engine is a stub; no product images yet; store opening hours aren't enforced; Realtime wasn't tested from a real browser yet; only cash on delivery.</details>
+
+<!-- ============================================================ -->
+<h2 id="summary">11. One-minute summary (memorise this)</h2>
+<div class="box idea">
+"I built the backend on <b>Supabase</b>, which is PostgreSQL with auth, an auto-generated API, realtime and storage. The database has <b>13 tables</b> in four areas: catalogue, people, shopping and kitchen. Security is enforced inside the database with <b>grants and Row Level Security</b>, so each store only sees its own data and each customer only their household, and nobody can make themselves admin or write orders directly. The business logic is <b>14 SQL functions</b>: comparing stores by <b>unit price</b>, a <b>split cart</b> that suggests merging stores when it saves delivery fees, and <b>placing orders in a single transaction with row locks</b> so stock can't go negative. Delivered orders fill the household <b>pantry</b>, and every use is logged as a <b>consumption event</b>, which is the training data for our AI engine. Everything is reproducible from migrations and a validated CSV seed, and it's verified by <b>146 automated tests</b> plus an end-to-end API test."
+</div>
+<div class="ar">عملت الباك إند على Supabase، اللي هي PostgreSQL ومعاها تسجيل دخول و API و realtime وتخزين صور. فيه 13 جدول. الأمان جوه الداتابيز بالـ Grants والـ RLS. فيه 14 فانكشن: مقارنة بسعر الوحدة، وسلة متقسمة باقتراح توفير، وطلبات في transaction واحدة بتقفل الستوك. الطلب لما يتسلم بينزل مخزن البيت، والاستهلاك بيتسجل للـ AI. وكل ده متغطي بـ 146 تست.</div>
+
+<p style="color:var(--muted);font-size:13px;margin-top:40px">Mouna AI · Role 2 backend · Last updated 2026-11-30 · Written with Claude Code.</p>
+</main>
+</div>
+</body>
+</html>
