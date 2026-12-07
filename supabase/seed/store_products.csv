@@ -1,0 +1,24 @@
+store_slug,product_key,pack_size,pack_label_en,pack_label_ar,price_egp,stock_qty,is_available,price_source,price_date
+elnour,milk,1,1 L,١ لتر,38,40,true,SAMPLE-not-real,2026-11-30
+bahary,milk,1,1 L,١ لتر,36,40,true,SAMPLE-not-real,2026-11-30
+greenbasket,milk,0.5,500 ml,٥٠٠ مل,20,60,true,SAMPLE-not-real,2026-11-30
+elnour,yogurt,1,1 cup,١ علبة,8,80,true,SAMPLE-not-real,2026-11-30
+bahary,yogurt,1,1 cup,١ علبة,7.5,80,true,SAMPLE-not-real,2026-11-30
+greenbasket,yogurt,1,1 cup,١ علبة,8.5,80,true,SAMPLE-not-real,2026-11-30
+elnour,eggs,30,30 eggs,٣٠ بيضة,165,20,true,SAMPLE-not-real,2026-11-30
+bahary,eggs,10,10 eggs,١٠ بيضات,60,30,true,SAMPLE-not-real,2026-11-30
+greenbasket,eggs,30,30 eggs,٣٠ بيضة,170,15,true,SAMPLE-not-real,2026-11-30
+elnour,rice,1,1 kg,١ كيلو,32,50,true,SAMPLE-not-real,2026-11-30
+bahary,rice,5,5 kg,٥ كيلو,150,20,true,SAMPLE-not-real,2026-11-30
+greenbasket,rice,1,1 kg,١ كيلو,33,50,true,SAMPLE-not-real,2026-11-30
+elnour,sunflower_oil,0.8,800 ml,٨٠٠ مل,85,30,true,SAMPLE-not-real,2026-11-30
+bahary,sunflower_oil,1,1 L,١ لتر,95,30,true,SAMPLE-not-real,2026-11-30
+greenbasket,sunflower_oil,1.5,1.5 L,١٫٥ لتر,160,20,true,SAMPLE-not-real,2026-11-30
+elnour,sugar,1,1 kg,١ كيلو,30,60,true,SAMPLE-not-real,2026-11-30
+bahary,sugar,1,1 kg,١ كيلو,30,60,true,SAMPLE-not-real,2026-11-30
+greenbasket,sugar,1,1 kg,١ كيلو,31,60,true,SAMPLE-not-real,2026-11-30
+elnour,baladi_bread,5,5 loaves,٥ أرغفة,10,100,true,SAMPLE-not-real,2026-11-30
+bahary,baladi_bread,10,10 loaves,١٠ أرغفة,20,100,true,SAMPLE-not-real,2026-11-30
+greenbasket,baladi_bread,5,5 loaves,٥ أرغفة,10,0,false,SAMPLE-not-real,2026-11-30
+elnour,fava_beans,0.5,500 g,٥٠٠ جرام,25,40,true,SAMPLE-not-real,2026-11-30
+greenbasket,fava_beans,1,1 kg,١ كيلو,48,40,true,SAMPLE-not-real,2026-11-30
