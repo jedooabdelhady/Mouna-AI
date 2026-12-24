@@ -1,0 +1,7 @@
+flowchart LR
+  H["Household member"] -- "members, cart, orders, use of items" --> P(("Mouna AI"))
+  P -- "price comparison, order status, pantry, run-out days" --> H
+  S["Store staff"] -- "prices, stock, expiry dates, order steps" --> P
+  P -- "new orders, daily report" --> S
+  A["Admin"] -- "reset of the site" --> P
+  P -- "totals, per-store table" --> A

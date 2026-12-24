@@ -1,0 +1,146 @@
+store_slug,product_key,pack_size,pack_label_en,pack_label_ar,price_egp,stock_qty,is_available,price_source,price_date
+store-a,juhayna-milk,1,1 L,1 لتر,52,56,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-milk,1,1 L,1 لتر,49,54,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-milk,0.5,500 ml,500 مل,27,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,almarai-milk,1,1 L,1 لتر,50,43,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,almarai-milk,1,1 L,1 لتر,53,30,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,almarai-milk,1,1 L,1 لتر,48,30,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,almarai-choco-milk,0.2,200 ml,200 مل,15,20,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,almarai-choco-milk,0.2,200 ml,200 مل,16,30,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-zabado,1,440 ml bottle,زجاجة 440 مل,33,49,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-zabado,1,440 ml bottle,زجاجة 440 مل,35,6,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-zabado,1,440 ml bottle,زجاجة 440 مل,32,24,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-rayeb,0.9,900 ml,900 مل,45,19,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-rayeb,0.25,250 ml,250 مل,14,45,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-rayeb,0.9,900 ml,900 مل,44,15,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,domty-feta,0.5,500 g,500 جرام,75,30,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,domty-feta,0.25,250 g,250 جرام,40,10,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,domty-feta,0.5,500 g,500 جرام,72,20,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,domty-white-light,0.25,250 g,250 جرام,38,29,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,domty-white-light,0.5,500 g,500 جرام,74,24,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,domty-white-light,0.25,250 g,250 جرام,36,52,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,el-doha-rice,1,1 kg,1 كيلو,38,10,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,el-doha-rice,5,5 kg,5 كيلو,180,11,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,el-doha-rice,1,1 kg,1 كيلو,36,29,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,regina-spaghetti,0.4,400 g,400 جرام,22,13,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,regina-spaghetti,1,1 kg,1 كيلو,52,6,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,regina-spaghetti,0.4,400 g,400 جرام,21,20,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,indomie-noodles,1,Single pack,كيس واحد,12,14,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,indomie-noodles,5,Pack of 5,5 أكياس,55,51,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,indomie-noodles,1,Single pack,كيس واحد,11.5,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,afia-corn-oil,0.8,800 ml,800 مل,115,55,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,afia-corn-oil,1.5,1.5 L,1.5 لتر,205,11,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,afia-corn-oil,0.8,800 ml,800 مل,112,55,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,el-arosa-tea,100,Box of 100 bags,علبة 100 فتلة,95,49,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,el-arosa-tea,25,Box of 25 bags,علبة 25 فتلة,28,13,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,el-arosa-tea,100,Box of 100 bags,علبة 100 فتلة,92,54,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,isis-hibiscus,12,Box of 12 bags,علبة 12 فتلة,35,17,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,isis-hibiscus,12,Box of 12 bags,علبة 12 فتلة,38,0,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,isis-hibiscus,12,Box of 12 bags,علبة 12 فتلة,34,18,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-apple-juice,1,1 L,1 لتر,40,45,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-apple-juice,1,1 L,1 لتر,42,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-apple-juice,0.235,235 ml,235 مل,12,12,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,faragello-cocktail,1,1 L,1 لتر,45,23,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,faragello-cocktail,1,1 L,1 لتر,43,39,false,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,faragello-cocktail,1,1 L,1 لتر,47,51,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,faragello-guava,1,1 L,1 لتر,45,31,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,faragello-guava,1,1 L,1 لتر,44,28,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,nestle-pure-life,1.5,1.5 L,1.5 لتر,10,27,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,nestle-pure-life,0.6,600 ml,600 مل,6,7,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,nestle-pure-life,1.5,1.5 L,1.5 لتر,9.5,47,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,aquafina-water,1.5,1.5 L,1.5 لتر,9.5,47,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,aquafina-water,1.5,1.5 L,1.5 لتر,10,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,aquafina-water,0.6,600 ml,600 مل,5.5,16,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,pepsi-can,1,Can 320 ml,كانز 320 مل,17,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,pepsi-can,6,Pack of 6 cans,6 كانز,96,22,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,pepsi-can,1,Can 320 ml,كانز 320 مل,16,56,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,heinz-ketchup,0.285,285 g,285 جرام,34,18,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,heinz-ketchup,0.285,285 g,285 جرام,36,24,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,heinz-ketchup,0.285,285 g,285 جرام,33,21,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,heinz-mayonnaise,0.31,310 g,310 جرام,48,55,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,heinz-mayonnaise,0.31,310 g,310 جرام,46,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,heinz-mayonnaise,0.31,310 g,310 جرام,50,56,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,rashidi-halawa,0.5,500 g,500 جرام,85,13,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,rashidi-halawa,0.175,175 g,175 جرام,32,14,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,rashidi-halawa,0.5,500 g,500 جرام,82,44,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,americana-hummus,1,Can 400 g,علبة 400 جرام,32,39,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,americana-hummus,1,Can 400 g,علبة 400 جرام,30,20,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,americana-hummus,1,Can 400 g,علبة 400 جرام,33,33,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,dolphin-tuna,1,Can 185 g,علبة 185 جرام,65,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,dolphin-tuna,1,Can 185 g,علبة 185 جرام,62,41,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,dolphin-tuna,3,Pack of 3 cans,3 علب,180,47,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,chipsy-salt-vinegar,1,Bag,كيس,10,39,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,chipsy-salt-vinegar,1,Bag,كيس,10,8,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,chipsy-salt-vinegar,1,Bag,كيس,9,33,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,tiger-chips,1,Bag,كيس,15,17,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,tiger-chips,1,Bag,كيس,14,31,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,molto-magnum,1,Piece,قطعة,10,53,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,molto-magnum,1,Piece,قطعة,11,25,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,molto-magnum,1,Piece,قطعة,10,52,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,hohos-cake,1,Piece,قطعة,7,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,hohos-cake,1,Piece,قطعة,7.5,39,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,hohos-cake,1,Piece,قطعة,7,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,bisco-datto,1,Bar,قطعة,6,30,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,bisco-datto,1,Bar,قطعة,6,51,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,bisco-datto,1,Bar,قطعة,5.5,45,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,fresca-wafer,1,Bar 35 g,قطعة 35 جرام,6,50,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,fresca-wafer,1,Bar 35 g,قطعة 35 جرام,6.5,10,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,fresca-wafer,1,Bar 35 g,قطعة 35 جرام,6,15,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-milk-half,1,1 L,1 لتر,50,38,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-milk-half,1,1 L,1 لتر,47,10,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-milk-half,1,1 L,1 لتر,48,25,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-milk-skim,1,1 L,1 لتر,51,18,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-milk-skim,1,1 L,1 لتر,49,10,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-milk-1-5,1.5,1.5 L,1.5 لتر,74,17,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-milk-1-5,1.5,1.5 L,1.5 لتر,72,6,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-milk-200,0.2,200 ml,200 مل,12,35,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-milk-200,0.2,200 ml,200 مل,12.5,48,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-milk-200,0.2,200 ml,200 مل,11.5,50,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,almarai-milk-half,1,1 L,1 لتر,48,54,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,almarai-milk-half,1,1 L,1 لتر,51,41,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,almarai-milk-half,1,1 L,1 لتر,47,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,almarai-milk-1-5,1.5,1.5 L,1.5 لتر,72,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,almarai-milk-1-5,1.5,1.5 L,1.5 لتر,70,24,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,zabado-peach,1,440 ml bottle,زجاجة 440 مل,33,53,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,zabado-peach,1,440 ml bottle,زجاجة 440 مل,35,14,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,zabado-peach,1,440 ml bottle,زجاجة 440 مل,32,46,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,zabado-mango,1,440 ml bottle,زجاجة 440 مل,33,11,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,zabado-mango,1,440 ml bottle,زجاجة 440 مل,35,8,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,zabado-berry,1,440 ml bottle,زجاجة 440 مل,34,12,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,zabado-berry,1,440 ml bottle,زجاجة 440 مل,33,46,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,zabado-strawberry-220,1,220 ml bottle,زجاجة 220 مل,18,33,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,zabado-strawberry-220,1,220 ml bottle,زجاجة 220 مل,19,47,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,zabado-strawberry-220,1,220 ml bottle,زجاجة 220 مل,17.5,53,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-rayeb-440,0.44,440 ml,440 مل,24,25,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-rayeb-440,0.44,440 ml,440 مل,25,37,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,juhayna-rayeb-440,0.44,440 ml,440 مل,23,46,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,juhayna-rayeb-220,0.22,220 ml,220 مل,13,15,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,juhayna-rayeb-220,0.22,220 ml,220 مل,13.5,36,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,indomie-vegetable,1,Single pack,كيس واحد,12,25,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,indomie-vegetable,1,Single pack,كيس واحد,12.5,55,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,indomie-vegetable,1,Single pack,كيس واحد,11.5,23,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,indomie-curry,1,Single pack,كيس واحد,12.5,23,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,indomie-curry,1,Single pack,كيس واحد,12,34,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,indomie-beef,1,Single pack,كيس واحد,12,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,indomie-beef,1,Single pack,كيس واحد,12.5,17,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,indomie-jumbo,1,Jumbo pack,كيس جامبو,16,39,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,indomie-jumbo,1,Jumbo pack,كيس جامبو,16.5,50,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,indomie-jumbo,1,Jumbo pack,كيس جامبو,15.5,49,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,chipsy-salt,1,Bag,كيس,10,56,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,chipsy-salt,1,Bag,كيس,10,15,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,chipsy-salt,1,Bag,كيس,9.5,12,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,chipsy-tomato,1,Bag,كيس,10,14,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,chipsy-tomato,1,Bag,كيس,10.5,38,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,chipsy-tomato,1,Bag,كيس,9.5,8,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,chipsy-cheese-onion,1,Bag,كيس,10,8,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,chipsy-cheese-onion,1,Bag,كيس,9.5,13,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,afia-corn-oil-1-6,1.6,1.6 L,1.6 لتر,215,26,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,afia-corn-oil-1-6,1.6,1.6 L,1.6 لتر,210,51,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,afia-corn-oil-1-6,1.6,1.6 L,1.6 لتر,212,27,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,afia-corn-oil-2-2,2.2,2.2 L,2.2 لتر,290,46,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,afia-corn-oil-2-2,2.2,2.2 L,2.2 لتر,285,52,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,afia-sunflower,0.7,700 ml,700 مل,85,55,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,afia-sunflower,0.7,700 ml,700 مل,88,47,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-c,afia-sunflower,0.7,700 ml,700 مل,84,42,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-a,afia-sunflower-1-6,1.6,1.6 L,1.6 لتر,185,27,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01
+store-b,afia-sunflower-1-6,1.6,1.6 L,1.6 لتر,180,50,true,"simulated estimate (demo), Egyptian retail range late 2026",2026-12-01

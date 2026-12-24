@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph V["Static hosting on Vercel (no build step)"]
+    direction LR
+    L["Landing<br/>index.html, models.html"]
+    APP["Household app<br/>app.html"]
+    ST["Store dashboard<br/>store.html"]
+    AD["Admin<br/>admin.html"]
+  end
+  JS["supabase-js in the browser<br/>publishable key only"]
+  L --> APP
+  APP --> JS
+  ST --> JS
+  AD --> JS
+  subgraph S["Supabase"]
+    direction LR
+    AUTH["Auth<br/>email and password"]
+    RPC["RPC functions<br/>compare, cart, orders, pantry"]
+    RT["Realtime<br/>orders, cart, pantry"]
+    ENG["Run-out engine in SQL<br/>models 1 and 2"]
+    DB[("PostgreSQL<br/>13 tables, row-level security")]
+    RPC --> ENG --> DB
+    RPC --> DB
+    AUTH --> DB
+    DB --> RT
+  end
+  JS --> AUTH
+  JS --> RPC
+  RT -. live changes .-> JS
+  PY["engine.py<br/>Python copy, used for tests<br/>and evaluation"]
+  PY --- ENG
+  MS["Planned: model service<br/>models 3 to 21"]:::planned
+  MS -.- RPC
+  classDef planned stroke-dasharray:6 5,fill:#fff,stroke:#666

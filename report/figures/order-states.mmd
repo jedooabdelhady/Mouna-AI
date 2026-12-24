@@ -1,0 +1,11 @@
+stateDiagram-v2
+  direction LR
+  [*] --> placed: place_orders
+  placed --> preparing
+  preparing --> ready: all expiry dates written
+  ready --> out_for_delivery
+  out_for_delivery --> delivered
+  delivered --> [*]: items enter the pantry
+  placed --> cancelled
+  preparing --> cancelled
+  cancelled --> [*]: stock restored

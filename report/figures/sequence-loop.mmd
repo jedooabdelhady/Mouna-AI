@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor H as Household member
+  participant A as Household app
+  participant DB as Database (RPC + RLS)
+  participant S as Store dashboard
+  H->>A: Checkout (address, cash on delivery)
+  A->>DB: place_orders(store_ids, address)
+  Note over DB: checks and lowers stock,<br/>creates one order per store
+  DB-->>S: Realtime: new order
+  S->>DB: write an expiry date for each item
+  loop preparing, ready, out for delivery, delivered
+    S->>DB: set_order_status(order, next step)
+    DB-->>A: Realtime: status changed
+  end
+  Note over DB: On "delivered", the items become pantry_items with their expiry dates
+  H->>A: "Used some" or "Finished"
+  A->>DB: use_pantry_item / finish_pantry_item
+  Note over DB: writes a consumption_events row
+  A->>DB: pantry_predictions()
+  DB-->>A: days left and basis for each product
+  A-->>H: Run-out days, with the reason

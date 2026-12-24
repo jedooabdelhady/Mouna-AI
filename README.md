@@ -1,69 +1,66 @@
-# Mouna AI · website + prototypes
+# Mouna AI
 
-A static, multi-page build of the Mouna AI design (Alexandria University data science graduation project, 2026–27).
+A household grocery app with a shared pantry, run-out predictions and price comparison across three partner stores. Data science graduation project, Alexandria University, 2026–27.
+
+Live at **https://mouna-ai.vercel.app**. Design by Mahmoud Salah Ibrahim (role 5), in `design/`.
 
 ## Open it
 
-Serve the folder (the pages are rendered by JavaScript, so a local server works better than double-clicking):
+Serve the folder (the pages call Supabase, so a local server works better than double-clicking):
 
 ```
 python -m http.server 8797
 ```
 
-Then open http://localhost:8797. There are no build steps. Everything is plain HTML, CSS and JS. On Windows, `start.bat` does the same.
+Then open http://localhost:8797. There is no build step: plain HTML, CSS and JS. On Windows, `start.bat` does the same.
 
 ## Pages
 
 | File | What it is |
 |---|---|
-| `index.html` | Public landing page: hero, how it works, homes, features, smart features, for stores, questions |
-| `app.html` | Household app: overview, pantry, stores, price comparison, split basket with the consolidation suggestion, checkout, orders, sign-up, household setup and **smart features** (the 2 live and the upcoming AI features) |
-| `store.html` | Store workspace: store sign-in, products & stock, preparing an order with expiry dates |
-| `admin.html` | Admin: the 21 AI models, live / coming-soon filter, search and a detail panel for each |
-| `design-system.html` | Design system: logo, colour, type, space and shape, components, cards, icons and the rules every screen follows |
-| `design/index.html` | Design preview: every screen on one page, with a screen picker, plus the empty / error states |
+| `index.html` | Public landing page (Mahmoud's design, rendered by `design/pages.js`) |
+| `app.html` | Household app on Supabase: sign up / log in, household setup, home, pantry, stores A/B/C, product families with type and size chips, price table per store, cart split per store, checkout, orders, more |
+| `store-login.html` | Dashboard login for stores A, B, C and the admin |
+| `store.html` | Store dashboard: today's report, order queue with expiry dates per item, products and stock by aisle, QR labels |
+| `admin.html` | Admin: live KPIs, per-store table, the 21 AI models, reset the site |
+| `models.html` | Public catalogue of the 21 AI models (live / coming soon) |
+| `design-system.html` | Design system: logo, colour, type, components, rules |
+| `design/index.html` | Design preview: every designed screen on sample data, with a screen picker |
+| `privacy.html`, `terms.html` | Privacy and terms (EN + AR) |
 
-Every page is English + Egyptian Arabic (toggle in the header), with a sidebar on desktop and bottom tabs on phones. The design is Mahmoud's (role 5); the landing, admin, design-system and smart-features screens were added later in the same style.
+Every page is English + Egyptian Arabic (toggle in the header; the choice is remembered across pages under `khz-lang`). The app has a sidebar on desktop and bottom tabs on phones.
 
-Deep links: `app.html?view=home`, `pantry`, `stores`, `compare`, `cart`, `suggestion`, `checkout`, `order`, `auth` (add `&mode=login` for sign-in), `household`, `smart`; `store.html?view=merchant-login`, `inventory`, `merchant-order`. Add `&lang=ar` for Arabic (the choice is remembered across pages). A store view opened on `app.html` (or a household view on `store.html`) moves to the right page by itself.
+App links: `app.html#signup`, `#login`, `#demo` (opens the demo account), `#home`, `#pantry`, `#shop`, `#store/<slug>/<aisle>`, `#catalog/<aisle>`, `#product/<family>/<key>`, `#cart`, `#checkout/<ids>`, `#order/<ids>`, `#orders`, `#more`. Browser Back steps one screen at a time. Links from the landing page (`app.html?view=stores`, `compare`, `cart`, …) open the matching screen. Store dashboard links: `store.html#report`, `#orders`, `#products/<aisle>`, `#qr`.
+
+## Accounts and data
+
+- **Backend: Supabase** (Postgres + Auth + Row Level Security + Realtime). Schema, policies and functions in `supabase/migrations/` (0001–0009; all applied to the live project), seed in `supabase/seed.sql` (built by `scripts/build_seed.py` from `supabase/seed/*.csv`). The publishable key is in `js/config.js`; no secret keys are in this repo.
+- **3 stores: A, B, C**, each with its own dashboard login.
+- **30 product families, 53 products** (23 type and size variants, e.g. Indomie flavours, Juhayna milk full / half / skimmed in 200 ml / 1 L / 1.5 L), 145 store offers, 424 consumption norms. Prices are **simulated** for the project.
+- **Demo account:** `demo@mouna.app` / `demo1234` ("Open the demo"): a 4-person home, a pantry with history, a cart split between A and C with a bundling suggestion, and orders in every state. "Reset demo data" in More puts it back.
+- Store and admin passwords are not in this repo; the team has them.
+- **The loop:** compare prices → cart split per store → order → the store writes expiry dates and moves the order along → delivered items land in the pantry → "Used some" / "Finished" teach the run-out engine (`engine/engine.py`, mirrored in SQL in `0005_engine.sql`; tests in `engine/tests/`).
+
+More in `docs/`: `customer-app.md`, `store-dashboard.md`, `backend.md`, `data-contract.md`, `data-catalogue.md`, `engine.md`, `deployment.md`, `test-checklist.md`, and the design notes `design.md`, `design-review.md`, `design-validation.md`.
 
 ## Stack
 
-- **One renderer for every page:** `design/design.js` (Mahmoud's screens) plus `design/pages.js` (landing, admin, design system, smart features), both bilingual template functions. Each HTML page sets `window.MOUNA_APP = { mode }` (`landing`, `customer`, `store`, `admin`, `system`) and the script draws that page's screens. Links between pages are worked out from the view name.
-- **Styles:** tokens in `css/base.css`; components in `design/design.css` and `design/premium.css`; the added pages in `design/pages.css`. Icons come from `js/core.js`.
+- **Design:** Mahmoud's design system. Tokens in `css/base.css`; components in `design/design.css` and `design/premium.css`; the landing, models and design-system pages in `design/pages.css`. The live app (`css/app.css`) and dashboard (`css/dash.css`) build on the same tokens and classes: sidebar, top bar, page heads, the pantry hero, store cards with storefront art (`assets/stores/`), essential cards.
 - **Fonts:** Bricolage Grotesque (display), Figtree (interface) and IBM Plex Sans Arabic, all self-hosted in `fonts/` with their SIL OFL notices. Nothing loads from another site.
-- Respects `prefers-reduced-motion`: animations are skipped and content shows in its final state.
-- The previous pages (`js/app.js`, `js/landing.js`, `js/dash.js`, their CSS and anime.js) were removed; they are in git history.
+- **Scripts:** `js/core.js` (icons, language, helpers), `js/api.js` (Supabase calls), `js/app.js` (household app), `js/dash.js` (login, store dashboard, admin). Supabase JS and anime.js are vendored in `vendor/`.
+- Respects `prefers-reduced-motion`.
 
 ## Households
 
 - Two kinds of home: **Just me** and **Shared home** (a family, friends or students under one roof).
-- Every member has a sex (male / female) and an age group (child, teen, adult, older adult). The person signing up is always an adult or older adult.
-- Others join with an invite code (`MNA-48C2` in the prototype) and pick themselves from the members already listed, or add themselves.
+- Every member has a sex and an age group (child, teen, adult, older adult); these set the starting consumption rate.
+- Others join with the home's invite code and pick themselves from the members already listed.
 
 ## Deploy
 
-A static site with no build step: publish the folder root as it is.
-
-- **Netlify:** Add new site → Import from GitHub → leave the build command empty, publish directory `.`. Or drag the folder onto app.netlify.com/drop.
-- **Vercel:** Add New Project → import the repo → Framework preset *Other*, no build command, output directory `.`.
-- **Cloudflare Pages:** no build command, build output directory `/`.
-- **GitHub Pages:** Settings → Pages → Deploy from a branch → `main`, folder `/ (root)`. On a free plan the repository must be public.
-
-All links are relative, so the site also works from a sub-path (for example `username.github.io/repo/`). `start.bat` is only for running it locally on Windows.
-
-`_headers` adds basic security headers on Netlify and Cloudflare Pages (no MIME sniffing, no framing by other sites, a strict referrer policy, camera only for this site). Add a Content-Security-Policy once the pages call Supabase, because it has to allow the project URL.
-
-## Changing the look
-
-Colours, radii, shadows and fonts are tokens in `css/base.css` (`:root`). Change them there and every page follows. Screen styles live in `design/design.css`, `design/premium.css` and `design/pages.css`; `design-system.html` shows all of them in one place. The approved logo is `design/assets/mouna-logo-approved.png` (pages use the small `mouna-logo-480.webp` copy); the mark is `design/assets/mouna-mark.svg` (also `favicon.svg`), with a light version for dark backgrounds.
+Vercel project `mouna-ai`, linked to this repository: a push to `main` deploys to production, other branches get a preview. It is a static site with no build step (Framework preset *Other*, output directory `.`). `.vercelignore` keeps the docs, report, scripts, engine and SQL out of the deployment. See `docs/deployment.md`.
 
 ## Notes
 
-- The app and store screens still run on sample data from `design/demo-data.js` (no backend yet). Their state lives while the page is open; a reload resets it. Wiring them to Supabase replaces `MOUNA_DEMO` (including `profile`, the signed-in person) with real data; see `docs/design.md` for the notes to roles 1 and 4.
-- `app.html` and `store.html` run the same `design/design.js` with `window.MOUNA_APP = { mode: 'customer' | 'store' }`. Without that line (as in `design/index.html`) it runs as the all-screens design preview.
-- Accuracy and training dates for live models are left as `[MAE after testing]` and `[training date]` placeholders until the models are evaluated.
-
-## Role 5 design handoff
-
-The live `app.html` and `store.html` now use this design. Open [`design/index.html`](design/index.html) for the bilingual interactive screen designs. Start with [`docs/design.md`](docs/design.md) for the screen inventory, implementation notes, evidence and validation. All numbers in the design prototype are sample fixtures.
+- Product photos are retailer packshots used for this student project; replace them before any commercial use.
+- Online payment, recipes, offers and AI models 3–21 are not part of this version (cash on delivery only).

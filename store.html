@@ -1,27 +1,46 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mouna AI · Store workspace</title>
-<meta name="description" content="Mouna AI store workspace: products, stock and orders for partner stores.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المتجر · Mouna</title>
+<meta name="description" content="Mouna AI partner store dashboard: orders, products, prices and stock.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script>(function(r){try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('khz-lang');if(l==='ar'){r.lang='ar';r.dir='rtl';}}catch(e){}})(document.documentElement)</script>
+<script>(function(r){try{var l=localStorage.getItem('khz-lang');if(l==='en'){r.lang='en';r.dir='ltr';}}catch(e){}r.classList.add('anim');setTimeout(function(){if(!window.__khzReady){r.classList.remove('anim');r.classList.add('no-anim');}},3000);})(document.documentElement)</script>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="design/design.css">
-<link rel="stylesheet" href="design/premium.css">
-<link rel="stylesheet" href="design/pages.css">
+<link rel="stylesheet" href="css/dash.css">
 </head>
-<body>
-<a class="skip-link" href="#main">Skip to content / انتقل للمحتوى</a>
-<div id="app"><noscript><p style="padding:24px;font-family:sans-serif">Mouna AI needs JavaScript to run. مُونة محتاجة JavaScript عشان تشتغل.</p></noscript></div>
-<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<!-- Design: Mahmoud Salah Ibrahim (role 5), design/. Screens run on sample data in design/demo-data.js until they are wired to Supabase. -->
-<script>window.MOUNA_APP = { mode: 'store', assets: 'design/assets/' };</script>
+<body class="dash-body" data-page="store">
+<div class="shell" hidden>
+  <aside class="sb" aria-label="Store navigation">
+    <a class="brand" href="index.html" aria-label="Mouna Store">
+      <img class="brand-mark" src="design/assets/mouna-mark-light.svg" alt="" width="34" height="34">
+      <span class="brand-name">Mouna <b>Store</b></span>
+    </a>
+    <div class="sb-store"><b id="sbName"></b><small id="sbArea"></small></div>
+    <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-foot" id="sbFoot"></div>
+  </aside>
+  <div class="sb-scrim" data-sb-close></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn sb-toggle" type="button" data-sb-open id="sbOpen"><i data-i="menu"></i></button>
+      <label class="search"><span class="sr-only" id="searchL"></span><i data-i="search"></i><input class="input" type="search" id="oSearch"></label>
+      <div class="tb-right">
+        <button class="btn btn-secondary btn-sm" type="button" id="langBtn"></button>
+        <button class="icon-btn tb-bell" type="button" data-view="orders" id="bellBtn"><i data-i="bell"></i><i id="bellDot" hidden></i></button>
+        <span class="me"><span class="ini" id="meIni"></span><span class="nm" id="meName"></span></span>
+      </div>
+    </header>
+    <main class="content" id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div class="boot" id="boot" role="status"><span class="spin" aria-hidden="true"></span><span id="bootTxt">…</span></div>
+<script src="vendor/anime.umd.min.js"></script>
+<script src="vendor/supabase-js-2.120.0.umd.js"></script>
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
-<script src="design/demo-data.js"></script>
-<script src="design/pages.js"></script>
-<script src="design/design.js"></script>
+<script src="js/api.js"></script>
+<script src="js/dash.js"></script>
 </body>
 </html>

@@ -1,0 +1,92 @@
+[
+ {
+  "no": 1,
+  "name": "Demo login opens the demo home",
+  "ok": true,
+  "note": "4 members, 12 pantry items, 5 orders"
+ },
+ {
+  "no": 2,
+  "name": "Catalogue lists families with photos, cheapest offer and store",
+  "ok": true,
+  "note": "30 families, 53 products, 0 broken images in the dairy aisle"
+ },
+ {
+  "no": 3,
+  "name": "Compare ranks stores by price per base unit",
+  "ok": true,
+  "note": "Juhayna milk 1 L: 49, 52, 54 EGP/L"
+ },
+ {
+  "no": 4,
+  "name": "Cart is split per store with a delivery fee each, and a bundling suggestion",
+  "ok": true,
+  "note": "2 sections; suggestion {\"net\": -8, \"to_store\": 1, \"signature\": \"1<3:64x2\", \"from_store\": 3, \"price_diff\": 2, \"delivery_saved\": 10}"
+ },
+ {
+  "no": 5,
+  "name": "\"Move them\" merges the cart into one store",
+  "ok": true,
+  "note": "total 300 -> 292 EGP"
+ },
+ {
+  "no": 6,
+  "name": "Checkout creates one order per store and lowers stock",
+  "ok": true,
+  "note": "1 order; stock changes [(39, 37), (55, 54), (10, 9), (56, 54)]"
+ },
+ {
+  "no": "6b",
+  "name": "Cancelling the order restores stock",
+  "ok": true,
+  "note": "0 offers differ"
+ },
+ {
+  "no": 11,
+  "name": "Basis is \"learning\" with finished packs and \"similar homes\" without",
+  "ok": true,
+  "note": "{'learning': 4, 'similar_homes': 8}"
+ },
+ {
+  "no": 10,
+  "name": "\"Used some\" lowers the amount and the run-out days",
+  "ok": true,
+  "note": "0.4 -> 0.15 L; days 0.93 -> 0.35"
+ },
+ {
+  "no": "x1",
+  "name": "A customer cannot change a price",
+  "ok": true,
+  "note": "price still 6"
+ },
+ {
+  "no": "x2",
+  "name": "Arabic, right to left, no sideways scroll at 390 px",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "no": "end",
+  "name": "Demo home reset, stock the same as before the run",
+  "ok": true,
+  "note": "0 offers differ"
+ },
+ {
+  "no": "x3",
+  "name": "No page errors during the run",
+  "ok": true,
+  "note": "[]"
+ },
+ {
+  "no": 13,
+  "name": "Anonymous RPC calls refused; anonymous household reads return nothing",
+  "ok": true,
+  "note": "RPC 401; households 200 with 0 rows"
+ },
+ {
+  "no": 16,
+  "name": "Sign-up without a confirmation email",
+  "ok": false,
+  "note": "mailer_autoconfirm = False"
+ }
+]

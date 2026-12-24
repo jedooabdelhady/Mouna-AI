@@ -1,0 +1,31 @@
+key,brand_en,brand_ar,name_en,name_ar,category,image_path,sort
+juhayna-milk,Juhayna,جهينة,Milk,لبن,dairy,assets/products/juhayna-milk.jpg,1
+almarai-milk,Almarai,المراعي,Milk,حليب,dairy,assets/products/almarai-milk.jpg,2
+almarai-choco-milk,Almarai,المراعي,Treats chocolate milk,حليب بالشوكولاتة تريتس,dairy,assets/products/almarai-choco-milk.jpg,3
+zabado,Juhayna,جهينة,Zabado drinking yogurt,زبادو زبادي للشرب,dairy,assets/products/juhayna-zabado.jpg,4
+juhayna-rayeb,Juhayna,جهينة,Rayeb fermented milk,رايب,dairy,assets/products/juhayna-rayeb.jpg,5
+domty-feta,Domty,دومتي,Premium feta cheese,جبنة فيتا بريميوم,dairy,assets/products/domty-feta.jpg,6
+domty-white-light,Domty,دومتي,Light white cheese,جبنة بيضاء لايت,dairy,assets/products/domty-white-light.jpg,7
+el-doha-rice,El Doha,الضحى,Egyptian rice,أرز مصري,staples,assets/products/el-doha-rice.jpg,8
+regina-spaghetti,Regina,ريجينا,Spaghetti,مكرونة إسباجتي,staples,assets/products/regina-spaghetti.jpg,9
+indomie,Indomie,إندومي,Instant noodles,نودلز سريعة التحضير,staples,assets/products/indomie-noodles.jpg,10
+afia-oil,Afia,عافية,Cooking oil,زيت طعام,oils,assets/products/afia-corn-oil.jpg,11
+el-arosa-tea,El Arosa,العروسة,"Black tea, 100 bags",شاي أسود 100 فتلة,drinks,assets/products/el-arosa-tea.jpg,12
+isis-hibiscus,Isis,إيزيس,"Organic hibiscus, 12 bags",كركديه أورجانيك 12 فتلة,drinks,assets/products/isis-hibiscus.jpg,13
+juhayna-apple-juice,Juhayna,جهينة,Apple juice,عصير تفاح,drinks,assets/products/juhayna-apple-juice.jpg,14
+faragello-cocktail,Faragello,فرجللو,Fruit cocktail nectar,نكتار كوكتيل فواكه,drinks,assets/products/faragello-cocktail.jpg,15
+faragello-guava,Faragello,فرجللو,Guava nectar,نكتار جوافة,drinks,assets/products/faragello-guava.jpg,16
+nestle-pure-life,Nestlé Pure Life,نستله بيور لايف,Drinking water,مياه شرب,drinks,assets/products/nestle-pure-life.jpg,17
+aquafina-water,Aquafina,أكوافينا,Drinking water,مياه شرب,drinks,assets/products/aquafina-water.jpg,18
+pepsi-can,Pepsi,بيبسي,Pepsi can,بيبسي كانز,drinks,assets/products/pepsi-can.jpg,19
+heinz-ketchup,Heinz,هاينز,Tomato ketchup,كاتشب طماطم,canned,assets/products/heinz-ketchup.jpg,20
+heinz-mayonnaise,Heinz,هاينز,Mayonnaise,مايونيز,canned,assets/products/heinz-mayonnaise.jpg,21
+rashidi-halawa,El Rashidi El Mizan,الرشيدي الميزان,Halawa,حلاوة طحينية,canned,assets/products/rashidi-halawa.jpg,22
+americana-hummus,Americana,أمريكانا,Hummus tahina,حمص بالطحينة,canned,assets/products/americana-hummus.jpg,23
+dolphin-tuna,Dolphin,دولفين,Chunk light tuna,تونة قطع,canned,assets/products/dolphin-tuna.jpg,24
+chipsy,Chipsy,شيبسي,Potato chips,شيبسي بطاطس,snacks,assets/products/chipsy-salt-vinegar.jpg,25
+tiger-chips,Tiger,تايجر,Excellence sweet chili chips,شيبس إكسلنس سويت تشيلي,snacks,assets/products/tiger-chips.jpg,26
+molto-magnum,Molto (Edita),مولتو (إيديتا),Molto Magnum croissant,مولتو ماجنم,snacks,assets/products/molto-magnum.jpg,27
+hohos-cake,Hohos (Edita),هوهوز (إيديتا),Hohos cake roll,هوهوز,snacks,assets/products/hohos-cake.jpg,28
+bisco-datto,Bisco Misr,بسكو مصر,Datto date biscuits,بسكويت داتو بالعجوة,snacks,assets/products/bisco-datto.jpg,29
+fresca-wafer,Fresca (Edita),فريسكا (إيديتا),Chocolate wafer bar,ويفر بالشوكولاتة,snacks,assets/products/fresca-wafer.jpg,30

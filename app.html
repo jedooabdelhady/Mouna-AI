@@ -2,26 +2,68 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mouna AI</title>
-<meta name="description" content="Your household pantry, three local stores and smarter grocery shopping in one place.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mouna AI · Household app</title>
+<meta name="description" content="Interactive prototype of the Mouna AI household app: shared pantry, run-out predictions, partner store ordering.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script>(function(r){try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('khz-lang');if(l==='ar'){r.lang='ar';r.dir='rtl';}}catch(e){}})(document.documentElement)</script>
+<script>(function(r){r.classList.add('anim');try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('khz-lang');if(l==='ar'){r.lang='ar';r.dir='rtl';}}catch(e){}setTimeout(function(){if(!window.__khzReady){r.classList.remove('anim');r.classList.add('no-anim');}},3000);})(document.documentElement)</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="design/design.css">
 <link rel="stylesheet" href="design/premium.css">
-<link rel="stylesheet" href="design/pages.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-<a class="skip-link" href="#main">Skip to content / انتقل للمحتوى</a>
-<div id="app"><noscript><p style="padding:24px;font-family:sans-serif">Mouna AI needs JavaScript to run. مُونة محتاجة JavaScript عشان تشتغل.</p></noscript></div>
-<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<!-- Design: Mahmoud Salah Ibrahim (role 5), design/. Screens run on sample data in design/demo-data.js until they are wired to Supabase. -->
-<script>window.MOUNA_APP = { mode: 'customer', assets: 'design/assets/' };</script>
+<body class="app-body">
+<a class="skip-link" href="#view" data-t="skip">Skip to content</a>
+<div class="screen shell" id="screen">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" aria-label="Mouna AI website"><img class="approved-logo" src="design/assets/mouna-logo-480.webp" alt="Mouna" width="144" height="48"></a>
+    <button type="button" class="household-switch" data-go="more"><span class="household-avatar"><i class="icon" data-i="house"></i></span><span><small data-t="side.space">YOUR SPACE</small><b id="hhName">&nbsp;</b></span><i class="icon" data-i="down"></i></button>
+    <p class="nav-heading" data-t="side.work">WORKSPACE</p>
+    <nav class="nav-list" aria-label="Main navigation" data-t-attr="aria-label:side.nav">
+      <button type="button" class="nav-link" data-go="home"><i class="icon" data-i="home"></i><span data-t="tab.home">Overview</span></button>
+      <button type="button" class="nav-link" data-go="pantry"><i class="icon" data-i="pantry"></i><span data-t="tab.pantry">My pantry</span></button>
+      <button type="button" class="nav-link" data-go="shop"><i class="icon" data-i="store"></i><span data-t="tab.shop">Explore stores</span></button>
+      <button type="button" class="nav-link" data-go="cart"><i class="icon" data-i="cart"></i><span data-t="tab.cart">My basket</span><b class="nav-counter num" hidden>0</b></button>
+      <button type="button" class="nav-link" data-go="orders"><i class="icon" data-i="orders"></i><span data-t="tab.orders">Orders</span></button>
+      <button type="button" class="nav-link" data-go="more"><i class="icon" data-i="more"></i><span data-t="tab.more">More</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="sidebar-tip"><span class="tip-mark"><i class="icon" data-i="pantry"></i></span><b data-t="tip.t">A little less waste.</b><p data-t="tip.d">Log what you use and Mouna learns when to restock.</p><button type="button" class="tip-link" data-go="pantry" data-t="tip.l">See my pantry</button></div>
+      <a class="nav-link" href="store-login.html"><i class="icon" data-i="store"></i><span data-t="tab.dash">Dashboard</span></a>
+      <button type="button" class="profile-card" data-go="more"><span class="avatar" id="meInit">·</span><span><b id="meName">&nbsp;</b><small data-t="side.hh">Household settings</small></span><i class="icon" data-i="gear"></i></button>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <span class="crumb" data-t="side.crumb">A little more peace of mind.</span>
+      <div class="mobile-brand"><a class="brand" href="index.html" aria-label="Mouna AI website"><img class="approved-logo" src="design/assets/mouna-logo-480.webp" alt="Mouna" width="120" height="40"></a></div>
+      <div class="top-actions">
+        <span class="header-date" id="hdrDate"></span>
+        <button type="button" class="lang-btn" data-act="lang" id="langBtn" lang="ar">العربية</button>
+        <a class="icon-btn mob-dash" href="store-login.html" aria-label="Dashboard" data-t-attr="aria-label:tab.dash"><i class="icon" data-i="store"></i></a>
+        <button type="button" class="icon-btn notification-btn" data-act="alerts" aria-label="Alerts" data-t-attr="aria-label:side.alerts"><i class="icon" data-i="bell"></i><span class="bdot" hidden></span></button>
+        <span class="avatar" id="meInit2" aria-hidden="true">·</span>
+      </div>
+    </header>
+    <main class="view" id="view" tabindex="-1"><div class="boot-app" role="status"><span class="spin" aria-hidden="true"></span></div></main>
+  </div>
+  <nav class="mobile-nav" aria-label="Main navigation" data-t-attr="aria-label:side.nav">
+      <button type="button" class="nav-link" data-go="home"><i class="icon" data-i="home"></i><span data-t="tab.home">Overview</span></button>
+      <button type="button" class="nav-link" data-go="pantry"><i class="icon" data-i="pantry"></i><span data-t="tab.pantry">My pantry</span></button>
+      <button type="button" class="nav-link" data-go="shop"><i class="icon" data-i="store"></i><span data-t="tab.shop.m">Stores</span></button>
+      <button type="button" class="nav-link" data-go="cart"><i class="icon" data-i="cart"></i><span data-t="tab.cart.m">Basket</span><b class="nav-counter num" hidden>0</b></button>
+      <button type="button" class="nav-link" data-go="orders"><i class="icon" data-i="orders"></i><span data-t="tab.orders">Orders</span></button>
+      <button type="button" class="nav-link" data-go="more"><i class="icon" data-i="more"></i><span data-t="tab.more">More</span></button>
+  </nav>
+  <div class="sheet-host" id="sheetHost" hidden></div>
+</div>
+
+<script src="vendor/anime.umd.min.js"></script>
+<script src="vendor/supabase-js-2.120.0.umd.js"></script>
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
-<script src="design/demo-data.js"></script>
-<script src="design/pages.js"></script>
-<script src="design/design.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

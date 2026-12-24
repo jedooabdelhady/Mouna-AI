@@ -1,0 +1,12 @@
+flowchart LR
+  M[("Household members<br/>age group, sex")] --> B
+  N[("Consumption norms v0<br/>daily amount")] --> B
+  B["Baseline, model 2<br/>sum of members' norms x habit"]
+  F[("Finished packs<br/>last 5 at most")] --> O
+  O["Observed rate<br/>mean of amount / days"]
+  B --> R
+  O --> R
+  R["Blend<br/>w = n / (n + 3)<br/>rate = w x observed + (1 - w) x baseline"]
+  Q[("Amount left<br/>in the pantry")] --> D
+  R --> D["Run-out, model 1<br/>days = amount left / rate"]
+  D --> U["Shown in the app:<br/>days left and basis"]

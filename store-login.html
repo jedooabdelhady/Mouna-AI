@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول المتاجر · Mouna</title>
+<meta name="description" content="Partner store and admin login for Mouna AI.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(function(r){try{var l=localStorage.getItem('khz-lang');if(l==='en'){r.lang='en';r.dir='ltr';}}catch(e){}})(document.documentElement)</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/dash.css">
+</head>
+<body class="dash-body login-body" data-page="login">
+<div class="ls-shell">
+  <section class="ls-story">
+    <a class="ls-brand" href="index.html" aria-label="Mouna"><img src="design/assets/mouna-logo-480.webp" alt="Mouna" width="153" height="51"></a>
+    <h1 id="lStoryH"></h1>
+    <p id="lStoryP"></p>
+  </section>
+  <main class="ls-form" id="main">
+    <button class="lang-btn" type="button" id="langBtn"></button>
+    <div class="login-card">
+      <p class="ls-eyebrow" id="lEyebrow"></p>
+      <h2 id="lTitle"></h2>
+      <p class="lead" id="lLead"></p>
+      <form id="lForm" novalidate>
+        <div class="field"><label for="lEmail" id="lEmailL"></label><input class="input" id="lEmail" type="email" dir="ltr" autocomplete="username" required></div>
+        <div class="field"><label for="lPass" id="lPassL"></label><input class="input" id="lPass" type="password" dir="ltr" autocomplete="current-password" required></div>
+        <p class="field-err" id="lErr" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="lGo"></button>
+      </form>
+      <p class="login-foot" id="lFoot"></p>
+    </div>
+  </main>
+</div>
+<script src="vendor/anime.umd.min.js"></script>
+<script src="vendor/supabase-js-2.120.0.umd.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/api.js"></script>
+<script src="js/dash.js"></script>
+</body>
+</html>

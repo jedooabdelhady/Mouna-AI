@@ -1,0 +1,4 @@
+slug,name_en,name_ar,area_en,area_ar,delivery_fee,delivery_min,delivery_max,opens_at,closes_at,login_email
+store-a,A,A,Smouha,سموحة,15,25,40,08:00,02:00,store-a@mouna.app
+store-b,B,B,Bahary,بحري,20,20,35,07:00,01:00,store-b@mouna.app
+store-c,C,C,Sidi Gaber,سيدي جابر,10,35,55,00:00,23:59,store-c@mouna.app
